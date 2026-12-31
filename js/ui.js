@@ -1,4 +1,4 @@
-// Interface: a title, a sound toggle, a swipe hint and the share sheet. No transport controls: one push, one run.
+// Interface: a title, a row of buttons to pick a level (only while nothing runs), a sound toggle, a swipe hint and the share sheet. No transport controls: one push, one run.
 const $ = id => document.getElementById(id);
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -18,10 +18,12 @@ const TEXT = {
   soundOn: ['Sound on', '声音已开启'], soundOff: ['Sound off', '已静音'],
   title: ['Domino · Hello 2027', '多米诺 · 你好 2027'], desc: ['Swipe to push the first domino. It ends with Happy New Year 2027.', '滑一下，推倒第一块骨牌，最后倒出 2027 新年快乐。'],
 };
+// the level picker, in the order of LEVELS
+const PICK = [['Level 1', 'Level 2', 'Plan A', 'Plan B'], ['第一关', '原第二关', '方案 A', '方案 B']];
 const t = k => TEXT[k][ZH ? 1 : 0];
 
 export function initUI(app, { audio }) {
-  const G = app.G, L = app.LEVELS, wechat = /MicroMessenger/i.test(navigator.userAgent);
+  const G = app.G, wechat = /MicroMessenger/i.test(navigator.userAgent);
   document.documentElement.lang = ZH ? 'zh-CN' : 'en'; document.title = t('title'); $('loadTitle').textContent = t('title');
   $('hint').querySelector('.hand').innerHTML = ICON.hand; $('hintText').textContent = t('swipe');
   $('greetText').textContent = t('greet'); $('shareEyebrow').textContent = t('eyebrow'); $('shareTitle').textContent = t('shareTitle'); $('shareText').textContent = t('shareText');
@@ -34,8 +36,8 @@ export function initUI(app, { audio }) {
   const soundIcon = () => { const on = audio.on.sfx; $('btnSound').innerHTML = on ? ICON.sound : ICON.mute; $('btnSound').classList.toggle('off', !on); };
   soundIcon();
 
-  function closeShare() { $('share').hidden = true; document.body.classList.remove('sharing'); }
-  function openShare() { $('greet').hidden = true; $('share').hidden = false; document.body.classList.add('sharing'); }
+  function closeShare() { $('share').hidden = true; document.body.classList.remove('sharing'); $('greet').before($('pick')); }
+  function openShare() { $('greet').hidden = true; $('share').hidden = false; document.body.classList.add('sharing'); $('shareHow').after($('pick')); }   // the picker moves into the sheet, clear of the picture
 
   $('btnSound').addEventListener('click', () => { const on = app.toggleSound(); soundIcon(); toast(t(on ? 'soundOn' : 'soundOff')); });
   $('shareAgain').addEventListener('click', () => { closeShare(); app.restart(); });
@@ -45,8 +47,16 @@ export function initUI(app, { audio }) {
     try { await navigator.clipboard.writeText(url); toast(t('copied')); } catch (e) { toast(url); }
   });
 
+  const picks = PICK[ZH ? 1 : 0].map((label, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.addEventListener('click', () => { b.blur(); if (app.busy || i === app.ix && G.state !== 'done') return; closeShare(); app.go(i); });
+    $('pick').append(b); return b;
+  });
+
   const sync = () => {
     const st = G.state;
+    $('pick').hidden = !(st === 'ready' || st === 'intro' || st === 'done' && G.def.last);
+    picks.forEach((b, i) => { b.classList.toggle('on', i === app.ix); b.setAttribute('aria-current', i === app.ix ? 'true' : 'false'); });
     if (st !== 'done') { closeShare(); $('greet').hidden = true; }
     hint(st === 'ready');
   };
@@ -55,7 +65,7 @@ export function initUI(app, { audio }) {
   G.on('greet', () => { $('greet').hidden = false; });
   G.on('load', def => {
     $('sceneName').textContent = ZH ? def.zh : def.name;
-    $('lvNum').textContent = `${app.ix + 1} / ${L.length}`;
+    $('lvNum').textContent = `${Math.min(app.ix, 1) + 1} / 2`;
     $('greet').hidden = true; closeShare(); sync();
   });
 

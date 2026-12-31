@@ -31,6 +31,15 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .title b { font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 
+.pick { position: fixed; left: 50%; top: calc(var(--sat) + 74px); transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); z-index: 7; max-width: calc(100vw - 16px); }
+.pick button { min-height: 44px; padding: 0 13px; border-radius: 999px; font-size: 14.5px; font-weight: 700; white-space: nowrap; color: var(--dim); }
+.pick button.on { background: linear-gradient(160deg, #ffe09a, #ffbf55); color: var(--gold-ink); }
+body.sharing .pick { position: static; transform: none; width: 100%; max-width: none; justify-content: space-between; margin-top: 8px; background: rgba(255, 255, 255, 0.07); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pick button { flex: 1 1 auto; }
+body.sharing #shareText { display: none; }
+@media (max-width: 359px) { .pick button { padding: 0 9px; font-size: 13px; } }
+@media (max-height: 460px) { body:not(.sharing) .pick { top: calc(var(--sat) + 12px); } }
+
 .round { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: transform 0.12s ease, background 0.2s ease; flex: none; }
 .round:active, .pill:active { transform: scale(0.94); }
 .round.off { color: var(--dim); }
@@ -47,7 +56,7 @@ body.sharing .hint { opacity: 0 !important; }
 .pill svg { width: 20px; height: 20px; }
 @keyframes rise { from { opacity: 0; transform: translateX(-50%) translateY(16px); } to { opacity: 1; transform: translateX(-50%); } }
 
-.greet { position: fixed; left: 0; right: 0; top: calc(var(--sat) + 108px); text-align: center; z-index: 4; pointer-events: none; animation: greet 1.6s ease both; }
+.greet { position: fixed; left: 0; right: 0; top: calc(var(--sat) + 134px); text-align: center; z-index: 4; pointer-events: none; animation: greet 1.6s ease both; }
 .greet span { display: inline-block; font-size: clamp(26px, 8vw, 44px); font-weight: 700; letter-spacing: 0.02em; color: #fff3d6; text-shadow: 0 2px 18px rgba(60, 10, 30, 0.75), 0 0 2px rgba(60, 10, 30, 0.6); text-wrap: balance; padding: 0 16px; }
 @keyframes greet { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
 
@@ -62,7 +71,7 @@ body.sharing .hint { opacity: 0 !important; }
 .toast.on { opacity: 1; transform: translateX(-50%); }
 
 @media (min-width: 700px) and (min-height: 560px) { .title b { font-size: 21px; } }
-@media (max-height: 559px) and (min-width: 600px) { .sheet { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); transform: none; width: 290px; animation-name: fadein; } }
+@media (max-height: 559px) and (min-width: 600px) { .sheet { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); transform: none; width: 330px; animation-name: fadein; } }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 @media (max-height: 460px) { .hint { bottom: calc(var(--sab) + 18px); } .greet { top: calc(var(--sat) + 70px); } }
 @media (prefers-reduced-motion: reduce) { .bars i, .hint .hand { animation: none; } }

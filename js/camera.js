@@ -58,11 +58,14 @@ export class CameraRig {
   // Travel with the chain front without turning: the view only slides. The front sits a little below the middle of the
   // screen and the path ahead fills the space above it. Sideways the view follows slowly, so a zig-zag does not shake it.
   trackGoal(f, dt = 0) {
-    const cfg = this.cfg, port = this.portrait(), yaw = cfg.yaw ?? this.gyaw, cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cfg = this.cfg, port = this.portrait();
+    // a level may turn the view a quarter at a time: the heading eases towards cfg.yawGoal, never faster than cfg.yawRate
+    if (cfg.yawGoal != null && cfg.yaw != null && dt > 0) { const d = cfg.yawGoal - cfg.yaw, lim = (cfg.yawRate ?? 0.55) * dt; cfg.yaw += Math.max(-lim, Math.min(lim, d * Math.min(1, dt * 2.2) + Math.sign(d) * Math.min(Math.abs(d), 0.04 * dt))); }
+    const yaw = cfg.yaw ?? this.gyaw, cy = Math.cos(yaw), sy = Math.sin(yaw);
     // a level can stage a stretch itself: hold a point and keep a circle of radius r around it in view
     const stage = cfg.stage && cfg.stage(this.G, f);
     if (stage) {
-      this.gyaw = yaw; this.gpitch = stage.pitch ?? 1.15; this.gt.set(stage.x, 0, stage.z); this.trk = null;
+      this.gyaw = yaw; this.gpitch = stage.pitch ?? 1.15; this.gt.set(stage.x, stage.y || 0, stage.z); this.trk = null;
       const R = stage.r; this.gdist = this.fitBox({ x0: stage.x - R, x1: stage.x + R, z0: stage.z - R, z1: stage.z + R, ymax: 1 }, this.gt, yaw, this.gpitch);
       return;
     }

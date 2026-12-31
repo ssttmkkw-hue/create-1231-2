@@ -1,4 +1,5 @@
 // Domino New Year 2027: boot, main loop and the level flow (two levels, one push each).
+import { initAwake } from './awake.js';
 import * as THREE from 'three';
 import { Game, K, RAPIER } from './engine.js';
 import { makeBuilder } from './build.js';
@@ -111,6 +112,8 @@ async function boot() {
   const unlock = () => audio.unlock();
   for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { capture: true, passive: true });
   document.addEventListener('WeixinJSBridgeReady', unlock, false);
+  // keep the screen on while it plays, and go full screen on the first touch
+  if (!G.headless) app.awake = initAwake(G);
   document.addEventListener('visibilitychange', () => { audio.background(document.hidden); G.paused = document.hidden; });
 
   const ui = initUI(app, { audio });

@@ -149,7 +149,7 @@ export function addGadgets(B, G) {
       T.v = Math.min(speed, (T.v || 0) + h * 6); T.s += T.v * h; G.lastAct = G.simT; G.trackAt(units[0].x, 0.5, units[0].z);
       if (T.s >= L) { T.s = L; T.running = false; T.done = true; if (o.onArrive) o.onArrive(); }
       place(false);
-      puff += h; if (puff > 0.12) { puff = 0; const u = units[0]; G.fx.emit(u.x, 1.4, u.z, (Math.random() - 0.5) * 0.4, 1.6, (Math.random() - 0.5) * 0.4, '#ffffff', 0.3, 1.1, -0.6, 0.8); }
+      puff += h; if (puff > 0.12) { puff = 0; const u = units[0]; G.fx.emit(u.x, 1.42, u.z, (Math.random() - 0.5) * 0.3, 1.3, (Math.random() - 0.5) * 0.3, '#f6f1e8', 0.13, 0.9, -0.4, 1.4, 3); }
     });
     T.go = () => { if (!T.done && !T.running) { T.running = true; G.audio.one('whoosh', 0.25, 2.2, units[0].x, 1, units[0].z); } };
     return T;

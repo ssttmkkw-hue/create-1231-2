@@ -105,6 +105,10 @@ export class Audio {
       let hp = 0, last = 0; return this.render(0.9, t => { let s = 0; for (const p of ps) if (t > p[3]) s += Math.sin(TAU * p[0] * (t - p[3])) * p[1] * Math.exp(-(t - p[3]) * p[2]); const nz = R() * 2 - 1; hp = 0.85 * (hp + nz - last); last = nz; return s + hp * 0.5 * Math.exp(-t * 14); }); });
     B.whoosh = [(() => { let lo = 0, bp = 0; return this.render(1.6, t => { const u = t / 1.6, f = 0.02 + 0.28 * u * u, q = 0.25; const nz = R() * 2 - 1; const hi = nz - lo - q * bp; bp += f * hi; lo += f * bp; return bp * 0.55 * Math.sin(Math.PI * Math.pow(u, 0.7)); }); })()];
     B.sparkle = [(() => { const ps = []; for (let k = 0; k < 24; k++) ps.push([3000 + R() * 5000, R() * 0.9, 30 + R() * 30]); return this.render(1.2, t => { let s = 0; for (const p of ps) if (t > p[1]) s += Math.sin(TAU * p[0] * (t - p[1])) * 0.09 * Math.exp(-(t - p[1]) * p[2]); return s; }); })()];
+    // a playing card flicking over: a short papery snap
+    B.card = v(5, i => { let lp = 0; return this.render(0.08, t => { const nz = R() * 2 - 1; lp += 0.42 * (nz - lp); return ((nz - lp) * 0.5 + Math.sin(TAU * (760 + i * 150) * t) * 0.3 * Math.exp(-t * 190)) * Math.exp(-t * (62 + i * 9)) * Math.min(1, t * 2500); }); });
+    // a small hand drum, rendered at C3; the skin drops in pitch as it rings
+    B.drum = (() => { let lp = 0; return this.render(0.75, t => { const f = 130.8, ph = TAU * f * (t + 0.55 * (1 - Math.exp(-t * 34)) / 34); const nz = R() * 2 - 1; lp += 0.25 * (nz - lp); return (Math.sin(ph) * 0.8 * Math.exp(-t * 7.5) + Math.sin(ph * 1.59) * 0.25 * Math.exp(-t * 13) + lp * 0.55 * Math.exp(-t * 55)) * Math.min(1, t * 900); }); })();
     // pitched timbres, rendered at C4 (261.63 Hz)
     const f0 = 261.63, tone = (dur, hs, att = 0.002) => this.render(dur, t => { let s = 0; for (const h of hs) s += Math.sin(TAU * f0 * h[0] * t) * h[1] * Math.exp(-t * h[2]); return s * Math.min(1, t / att); });
     B.bell = tone(2.8, [[1, 0.55, 1.9], [2.0, 0.2, 2.8], [3.01, 0.1, 4.2], [4.2, 0.05, 7], [5.43, 0.025, 10]], 0.003);

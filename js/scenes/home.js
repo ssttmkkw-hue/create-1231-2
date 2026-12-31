@@ -1,6 +1,8 @@
-// The house around the long chain: three rooms in a row (study, dining room, living room) seen from above with the
-// ceiling off. Everything here is scenery: nothing collides with the dominoes, and nothing is placed within reach of them.
-// `A` holds the anchors the course recorded while it was laid out (see buildCourse in newyear.js).
+// The home around the long chain, seen from above with the ceiling off: study, dining room and kitchen along the first
+// leg, the hall (with a bedroom off it) along the second, the living room along the third. Rooms are narrow enough that
+// the furniture stands right beside the route. Everything here is scenery: nothing collides with the dominoes.
+// `A` holds the anchors the course recorded while it was laid out (see buildCourse in newyear.js): the three frames
+// FA, FB, FC and, for each leg, positions in that leg's own frame (x along the route, +z to the right of the screen).
 const PI = Math.PI, FONT = '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", "Songti SC", sans-serif';
 const cache = {};   // canvas textures are made once and kept between replays
 
@@ -61,195 +63,368 @@ function diamond(g, s, ch) {
   g.fillStyle = '#ffd978'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(s * 0.42)}px ${FONT}`; g.fillText(ch, s / 2, s * 0.52);
 }
 
+// white-based grain and weave, so a material's colour tints them
+function grainTex(g, s) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 90; i++) {
+    const y = rnd() * s, a = 0.05 + rnd() * 0.13; g.strokeStyle = `rgba(70,40,15,${a})`; g.lineWidth = 0.6 + rnd() * 2.2; g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= s; x += s / 8) g.lineTo(x, y + Math.sin(x * 0.02 + i) * 3 + (rnd() - 0.5) * 2); g.stroke();
+  }
+  for (let i = 0; i < 3; i++) { g.strokeStyle = 'rgba(60,30,10,0.18)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(rnd() * s, rnd() * s, 10 + rnd() * 8, 4 + rnd() * 3, 0, 0, 7); g.stroke(); }
+}
+function weaveTex(g, s) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.5)'; g.fillRect(rnd() * s, rnd() * s, 2, 2); }
+  g.strokeStyle = 'rgba(0,0,0,0.05)'; g.lineWidth = 1; for (let i = 0; i < s; i += 4) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s); g.moveTo(0, i); g.lineTo(s, i); g.stroke(); }
+}
+function ktiles(g, s) {
+  const n = 4, c = s / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    g.fillStyle = (i + j) % 2 ? '#e9eef0' : '#b9cbd2'; g.fillRect(i * c, j * c, c, c);
+    g.globalAlpha = 0.05; for (let k = 0; k < 10; k++) { g.fillStyle = rnd() < 0.5 ? '#3a5560' : '#fff'; g.beginPath(); g.arc(i * c + rnd() * c, j * c + rnd() * c, 2 + rnd() * 9, 0, 7); g.fill(); } g.globalAlpha = 1;
+  }
+  g.strokeStyle = '#8fa3ab'; g.lineWidth = 3; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c, s); g.moveTo(0, i * c); g.lineTo(s, i * c); g.stroke(); }
+}
+function felt(g, w, h) {
+  g.fillStyle = '#1e5a48'; g.fillRect(0, 0, w, h);
+  g.globalAlpha = 0.08; for (let i = 0; i < 1800; i++) { g.fillStyle = rnd() < 0.5 ? '#000' : '#9fe0c0'; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.globalAlpha = 1;
+  g.strokeStyle = '#e9c46a'; g.lineWidth = 5; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 1.5; g.strokeRect(20, 20, w - 40, h - 40);
+}
+function screen(g, w, h) {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d1230'); gr.addColorStop(1, '#3a1638'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (const [cx, cy, col] of [[70, 50, '#ffd27a'], [170, 38, '#ff7b93'], [215, 78, '#8fd0ff']]) for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2, r = 12 + (i % 3) * 9; g.fillStyle = col; g.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.5, 2.5); }
+  g.fillStyle = '#c8202c'; g.fillRect(0, h - 26, w, 26); g.fillStyle = '#ffd978'; for (let i = 0; i < 9; i++) g.fillRect(14 + i * 27, h - 18, 16, 9);
+}
+function nightSky(g, w, h) {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#101a3c'); gr.addColorStop(1, '#2a2f5c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) { g.fillStyle = rnd() < 0.3 ? '#ffd98a' : '#fff'; g.globalAlpha = 0.4 + rnd() * 0.6; g.fillRect(rnd() * w, rnd() * h * 0.7, 2, 2); } g.globalAlpha = 1;
+  g.fillStyle = '#1a1f3a'; for (let x = 0; x < w; x += 22) { const bh = 18 + rnd() * 34; g.fillRect(x, h - bh, 20, bh); g.fillStyle = '#ffd98a'; for (let k = 0; k < 3; k++) g.fillRect(x + 4 + (k % 2) * 8, h - bh + 5 + k * 9, 4, 4); g.fillStyle = '#1a1f3a'; }
+  g.strokeStyle = '#f4ead6'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
+}
+
 export function buildHome(B, G, A) {
-  const T = G.THREE, yA = A.study[0], yB = A.door1, yC = A.door2, yD = A.end, HW = 12.5, WH = 3.3;
+  const T = G.THREE, WH = 3.3, HW = 7.5, HC = 12.5, FA = A.FA, FB = A.FB, FC = A.FC;
   G.homeA = A;
-  // ---- clearances: the route, the gadgets and whatever has been placed so far ----
-  const keep = [...A.keep.map(k => [k[0], k[1], k[2] || 0.55])];
-  const free = (x, z, r) => { for (const k of keep) if (Math.hypot(k[0] - x, k[1] - z) < r + k[2]) return false; return true; };
-  const claim = (x, z, r) => keep.push([x, z, r]);
+  // ---- frames, clearances ----
+  let F = FA, loc = [];
+  const use = f => { F = f; loc = A.path.map(p => f.inv(p[0], p[1])); };
+  const Wp = (x, z) => F.p(x, z);
+  const keep = A.keep.map(k => [k[0], k[1], k[2] || 0.55]);
+  const free = (x, z, r) => { const [wx, wz] = Wp(x, z); for (const k of keep) if (Math.hypot(k[0] - wx, k[1] - wz) < r + k[2]) return false; return true; };
+  const claim = (x, z, r) => keep.push([...Wp(x, z), r]);
+  const pathZ = x => { let best = 4, z = 0; for (const p of loc) { const d = Math.abs(p[0] - x); if (d < best) { best = d; z = p[1]; } } return z; };
   // try a spot; if it is taken, slide away from the route until it is free
-  const spot = (x, z, r) => { const sg = z >= pathZ(x) ? 1 : -1; for (let i = 0; i < 14; i++) { const zz = z + sg * i * 0.4; if (Math.abs(zz) < HW - r - 0.4 && free(x, zz, r)) { claim(x, zz, r); return zz; } } return null; };
-  const pathZ = x => { let best = 1e9, z = 0; for (const p of A.path) { const d = Math.abs(p[0] - x); if (d < best) { best = d; z = p[1]; } } return z; };
+  const spot = (x, z, r, lim = HW) => { const sg = z >= pathZ(x) ? 1 : -1; for (let i = 0; i < 12; i++) { const zz = z + sg * i * 0.4; if (Math.abs(zz) < lim - r - 0.3 && free(x, zz, r)) { claim(x, zz, r); return zz; } } return null; };
+  const at = (x, z, r, fn, lim) => { const zz = spot(x, z, r, lim); if (zz != null) fn(x, zz); };
 
-  // ---- small builders ----
-  const box = (x, y, z, sx, sy, sz, color, h = 0) => B.slab(x, y, z, sx, sy, sz, { color, ghost: true, noBounds: true, h });
-  const add = (kind, sx, sy, sz, color, p, o = {}) => B.deco(B.mesh(kind, sx, sy, sz, color, { p, ...o }));
+  // ---- materials and small builders (all in the current leg's frame) ----
+  const grain = tex(T, 'grain', 256, 256, grainTex, true), weave = tex(T, 'weave', 256, 256, weaveTex, true), mats = {};
+  const wood = c => (mats['w' + c] ||= new T.MeshStandardMaterial({ map: grain, color: c, roughness: 0.58 }));
+  const cloth = c => (mats['c' + c] ||= new T.MeshStandardMaterial({ map: weave, color: c, roughness: 0.96 }));
+  const box = (x, y, z, sx, sy, sz, color, h = 0) => { const [wx, wz] = Wp(x, z); return B.slab(wx, y, wz, sx, sy, sz, { color, ghost: true, noBounds: true, h: h + F.th }); };
+  const add = (kind, sx, sy, sz, color, p, o = {}) => { const [wx, wz] = Wp(p[0], p[2]), m = B.mesh(kind, sx, sy, sz, color, { ...o, p: [wx, p[1], wz] }); m.rotation.y -= F.th; return B.deco(m); };
+  const tbox = (x, y, z, sx, sy, sz, mat, h = 0) => add('box', sx, sy, sz, null, [x, y, z], { mat, rot: [0, -h, 0] });
   const plane = (x, z, w, d, map, o = {}) => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ map, roughness: o.rough ?? 0.75, metalness: 0, transparent: !!o.alpha, alphaTest: o.alpha ? 0.5 : 0 }));
-    m.rotation.x = -PI / 2; m.rotation.z = o.rot || 0; m.position.set(x, o.y ?? 0.012, z); m.receiveShadow = true; G.sceneGroup.add(m); return m;
+    const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ map, color: o.color || '#ffffff', roughness: o.rough ?? 0.75, metalness: 0, transparent: !!o.alpha, alphaTest: o.alpha ? 0.5 : 0, emissive: o.glow ? '#ffffff' : '#000000', emissiveMap: o.glow ? map : null, emissiveIntensity: o.glow || 0 }));
+    const [wx, wz] = Wp(x, z); m.rotation.x = -PI / 2; m.rotation.z = (o.rot || 0) - F.th; m.position.set(wx, o.y ?? 0.012, wz); m.receiveShadow = true; G.sceneGroup.add(m); return m;
   };
-  const floor = (x0, x1, map, tile, rough) => {
-    const g = new T.PlaneGeometry(x1 - x0, HW * 2), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / tile, uv.getY(i) * HW * 2 / tile);
-    const m = new T.Mesh(g, new T.MeshStandardMaterial({ map, roughness: rough, metalness: 0 }));
-    m.rotation.x = -PI / 2; m.position.set((x0 + x1) / 2, 0, 0); m.receiveShadow = true; G.sceneGroup.add(m);
+  const floor = (x0, x1, z0, z1, map, tile, rough, y = 0, color) => {   // a rectangle given by two corners in the current frame
+    const [ax, az] = Wp(x0, z0), [bx, bz] = Wp(x1, z1), w = Math.abs(bx - ax), d = Math.abs(bz - az), g = new T.PlaneGeometry(w, d), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * d / tile);
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ map, color: color || '#ffffff', roughness: rough, metalness: 0 }));
+    m.rotation.x = -PI / 2; m.position.set((ax + bx) / 2, y, (az + bz) / 2); m.receiveShadow = true; G.sceneGroup.add(m);
   };
-  // paper on a wall that faces the camera (the -x side of a cross wall)
-  const paper = (x, y, z, w, h, map) => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: 0.8, transparent: true, alphaTest: 0.4 }));
-    m.rotation.y = -PI / 2; m.position.set(x, y, z); G.sceneGroup.add(m);
+  // paper on a wall; n is the heading its face looks along (PI: back towards a camera that follows the route)
+  const paper = (x, y, z, w, h, map, n = PI, o = {}) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: 0.8, transparent: true, alphaTest: 0.4, emissive: o.glow ? '#ffffff' : '#000000', emissiveMap: o.glow ? map : null, emissiveIntensity: o.glow || 0 }));
+    const [wx, wz] = Wp(x, z); m.rotation.y = PI / 2 - (n + F.th); m.position.set(wx, y, wz); G.sceneGroup.add(m);
+  };
+  const cp = t => tex(T, 'cp' + t, 128, 464, (g, w, h) => couplet(g, w, h, t)), dia = ch => tex(T, 'dia' + ch, 256, 256, (g, s) => diamond(g, s, ch));
+  // instanced leaves, fruit and blossom for the plants
+  const leaves = [], dots = [];
+  const WALL = '#f1e6d3', SKIRT = '#b98a5e', POST = '#a8693c', WOOD = '#b9814f', DARK = '#7a4f30';
+  const wall = (x0, z0, x1, z1) => {
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, lx = Math.abs(x1 - x0), lz = Math.abs(z1 - z0);
+    box(cx, WH / 2, cz, lx + 0.3, WH, lz + 0.3, WALL); box(cx, 0.18, cz, lx + 0.42, 0.36, lz + 0.42, SKIRT);
+  };
+  const lamps = [];   // things that light up when the chain comes near: [world x, world z, material, level, max, range]
+  // a wall across the route with an opening, couplets either side and a string of small lanterns over the gap
+  const cross = (x, za, zb, c, half, left, right) => {
+    wall(x, za, x, c - half); wall(x, c + half, x, zb);
+    for (const sg of [-1, 1]) { box(x, WH / 2 + 0.1, c + sg * half, 0.5, WH + 0.2, 0.34, POST); claim(x, c + sg * (half + 0.2), 0.6); }
+    box(x, 0.03, c, 0.5, 0.06, half * 2, POST);
+    paper(x - 0.18, 1.9, c - half - 1.0, 0.8, 2.9, cp(left)); paper(x - 0.18, 1.9, c + half + 1.0, 0.8, 2.9, cp(right));
+    for (const sg of [-1, 1]) if (Math.abs((sg < 0 ? za : zb) - c) > half + 3.4) paper(x - 0.18, 1.9, c + sg * (half + 2.9), 1.9, 1.9, dia('福'));
+    const n = 9, [lx, lz] = Wp(x - 3, c);
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), z = c + (u * 2 - 1) * (half - 0.25), y = WH + 0.15 - Math.sin(u * PI) * 0.75;
+      const m = new T.MeshStandardMaterial({ color: '#c8202c', emissive: '#ff5a2a', emissiveIntensity: 0.05, roughness: 0.5 });
+      const b = new T.Mesh(B.mesh('ball', 1, 1, 1, '#fff').geometry, m), [wx, wz] = Wp(x - 0.3, z); b.scale.set(0.2, 0.25, 0.2); b.position.set(wx, y, wz); b.userData.shared = true; G.sceneGroup.add(b);
+      lamps.push({ x: lx, z: lz, m, on: 0, max: 1.5, base: 0.05, r: 5 + i * 0.25 });
+    }
   };
 
-  // ---- floors ----
+  // ---- furniture ----
+  const table = (x, z, w, d, hgt, color, o = {}) => {
+    if (!o.noTop) tbox(x, hgt - 0.11, z, w, 0.22, d, wood(color));
+    tbox(x, hgt - 0.4, z, w - 0.7, 0.3, d - 0.7, wood(o.apron || color));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('cyl', 0.17, hgt - 0.22, 0.17, o.leg || color, [x + sx * (w / 2 - 0.45), (hgt - 0.22) / 2, z + sz * (d / 2 - 0.45)], { rough: 0.6 });
+  };
+  const chair = (x, z, h, color = WOOD, seat = '#c8443a') => {   // h: the way the sitter faces
+    const c = Math.cos(h), s = Math.sin(h), w = wood(color);
+    tbox(x, 1.5, z, 1.5, 0.14, 1.5, w, h);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) add('cyl', 0.075, b < 0 ? 3.1 : 1.44, 0.075, color, [x + (b * c - a * s) * 0.62, b < 0 ? 1.55 : 0.72, z + (b * s + a * c) * 0.62], { rough: 0.6 });
+    tbox(x - c * 0.62, 2.75, z - s * 0.62, 0.1, 0.62, 1.36, w, h); tbox(x - c * 0.62, 2.0, z - s * 0.62, 0.08, 0.2, 1.36, w, h);
+    tbox(x + c * 0.03, 1.62, z + s * 0.03, 1.22, 0.12, 1.22, cloth(seat), h);
+  };
+  const stool = (x, z, h) => { tbox(x, 1.55, z, 1.45, 0.12, 1.45, wood('#c99a62'), h); tbox(x, 1.66, z, 1.2, 0.1, 1.2, cloth('#d8433f'), h); for (const a of [-1, 1]) for (const b of [-1, 1]) add('cyl', 0.07, 1.5, 0.07, '#a8693c', [x + (a * Math.cos(h) - b * Math.sin(h)) * 0.62, 0.75, z + (a * Math.sin(h) + b * Math.cos(h)) * 0.62]); };
+  const lantern = (x, z, s = 1, range = 8) => {
+    const m = new T.MeshStandardMaterial({ color: '#c8202c', emissive: '#ff4a22', emissiveIntensity: 0.04, roughness: 0.45 }), [wx, wz] = Wp(x, z);
+    const body = new T.Mesh(B.mesh('ball', 1, 1, 1, '#fff').geometry, m); body.userData.shared = true; body.scale.set(0.52 * s, 0.44 * s, 0.52 * s); body.position.set(wx, 0.62 * s, wz); body.castShadow = true; G.sceneGroup.add(body);
+    add('cyl', 0.24 * s, 0.1 * s, 0.24 * s, '#e9b949', [x, 1.06 * s, z], { metal: 0.6, rough: 0.35 }); add('cyl', 0.24 * s, 0.18 * s, 0.24 * s, '#e9b949', [x, 0.09 * s, z], { metal: 0.6, rough: 0.35 });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; add('cyl', 0.012 * s, 0.8 * s, 0.012 * s, '#e9b949', [x + Math.cos(a) * 0.5 * s, 0.62 * s, z + Math.sin(a) * 0.5 * s], { cast: false, metal: 0.5, rough: 0.4 }); }
+    lamps.push({ x: wx, z: wz, m, on: 0, max: 1.25, base: 0.04, r: range });
+  };
+  // a potted kumquat: a porcelain pot, a thin trunk, loose clumps of leaves you can see between, small fruit
+  const kumquat = (x, z, s = 1) => {
+    add('cyl', 0.62 * s, 0.75 * s, 0.62 * s, '#e9eef2', [x, 0.375 * s, z], { rough: 0.25 }); add('cyl', 0.67 * s, 0.1 * s, 0.67 * s, '#3d6fa8', [x, 0.72 * s, z], { rough: 0.3 }); add('cyl', 0.63 * s, 0.09 * s, 0.63 * s, '#3d6fa8', [x, 0.12 * s, z], { rough: 0.3 });
+    add('cyl', 0.56 * s, 0.04 * s, 0.56 * s, '#4a3626', [x, 0.76 * s, z], { rough: 1, cast: false });
+    add('cyl', 0.07 * s, 1.3 * s, 0.07 * s, '#6b4a2a', [x, 1.4 * s, z], { rough: 0.9 });
+    for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4; add('cyl', 0.035 * s, 0.9 * s, 0.035 * s, '#6b4a2a', [x + Math.cos(a) * 0.25 * s, 2.15 * s, z + Math.sin(a) * 0.25 * s], { rot: [Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55], rough: 0.9, cast: false }); }
+    const [wx, wz] = Wp(x, z);
+    for (let i = 0; i < 22; i++) {
+      const u = rnd(), a = rnd() * PI * 2, yy = 1.75 + u * 1.75, rr = (0.25 + 0.75 * Math.sin(PI * Math.min(1, u * 1.15))) * (0.55 + rnd() * 0.45);
+      leaves.push([wx + Math.cos(a) * rr * s, yy * s, wz + Math.sin(a) * rr * s, (0.22 + rnd() * 0.16) * s, ['#2f7d46', '#3a8f52', '#286b3c', '#4a9a56', '#327a40'][(rnd() * 5) | 0]]);
+    }
+    for (let i = 0; i < 13; i++) { const u = rnd(), a = rnd() * PI * 2, rr = (0.45 + 0.6 * Math.sin(PI * u)); dots.push([wx + Math.cos(a) * rr * s, (1.7 + u * 1.6) * s, wz + Math.sin(a) * rr * s, 0.085 * s, rnd() < 0.8 ? '#ffa51f' : '#ffbd3a']); }
+    tbox(x, 1.02 * s, z, 0.5 * s, 0.14 * s, 0.5 * s, cloth('#d8232f'), 0.6);
+  };
+  // a vase of plum blossom
+  const plum = (x, z, s = 1, y = 0) => {
+    add('cyl', 0.34 * s, 0.9 * s, 0.34 * s, '#f4f1ea', [x, y + 0.45 * s, z], { rough: 0.22 }); add('cyl', 0.2 * s, 0.3 * s, 0.2 * s, '#f4f1ea', [x, y + 1.0 * s, z], { rough: 0.22 }); add('cyl', 0.36 * s, 0.1 * s, 0.36 * s, '#c8202c', [x, y + 0.5 * s, z], { rough: 0.3, cast: false });
+    const [wx, wz] = Wp(x, z);
+    for (let b = 0; b < 4; b++) {
+      const a = b * 1.7 + 0.3, tilt = 0.25 + (b % 2) * 0.22, len = (1.5 + (b % 3) * 0.35) * s;
+      add('cyl', 0.022 * s, len, 0.022 * s, '#5a3a2a', [x + Math.cos(a) * Math.sin(tilt) * len / 2, y + 1.1 * s + Math.cos(tilt) * len / 2, z + Math.sin(a) * Math.sin(tilt) * len / 2], { rot: [Math.sin(a) * tilt, 0, -Math.cos(a) * tilt], cast: false, rough: 0.9 });
+      for (let k = 0; k < 6; k++) { const u = 0.3 + k * 0.13; dots.push([wx + Math.cos(a) * Math.sin(tilt) * len * u + (rnd() - 0.5) * 0.12, y + 1.1 * s + Math.cos(tilt) * len * u, wz + Math.sin(a) * Math.sin(tilt) * len * u + (rnd() - 0.5) * 0.12, (0.06 + rnd() * 0.03) * s, ['#ff8fb0', '#ffc2d2', '#ff6f96'][k % 3]]); }
+    }
+  };
+  const gift = (x, z, s, color, ribbon = '#ffd66b', h = 0.3) => { tbox(x, s / 2, z, s, s, s, cloth(color), h); box(x, s / 2, z, s * 1.02, s * 1.02, s * 0.14, ribbon, h); box(x, s / 2, z, s * 0.14, s * 1.02, s * 1.02, ribbon, h); add('ball', s * 0.17, s * 0.1, s * 0.17, ribbon, [x - 0.1 * s, s + 0.04, z], { cast: false }); add('ball', s * 0.17, s * 0.1, s * 0.17, ribbon, [x + 0.1 * s, s + 0.04, z], { cast: false }); };
+  const books = (x, y, z, n, h0 = 0) => { const cs = ['#2f6fb7', '#d8433f', '#e0a526', '#2f9e6f', '#7a5ab8', '#f4ead6']; for (let i = 0; i < n; i++) { const hh = h0 + (rnd() - 0.5) * 0.5, bx = x + (rnd() - 0.5) * 0.12, bz = z + (rnd() - 0.5) * 0.12; box(bx, y + 0.11 + i * 0.22, bz, 1.25, 0.21, 0.9, cs[(i * 3 + (x | 0)) % cs.length], hh); box(bx + Math.cos(hh) * 0.02, y + 0.11 + i * 0.22, bz + Math.sin(hh) * 0.02, 1.2, 0.15, 0.92, '#fbf7ee', hh); } };
+  const cushion = (x, z, color) => { const m = add('cyl', 1.0, 0.3, 1.0, null, [x, 0.15, z], { mat: cloth(color) }); m.castShadow = true; add('cyl', 0.16, 0.32, 0.16, '#ffd66b', [x, 0.16, z], { rough: 0.9, cast: false }); };
+  const slippers = (x, z, h) => { for (const a of [-0.28, 0.28]) { tbox(x - Math.sin(h) * a, 0.07, z + Math.cos(h) * a, 0.85, 0.14, 0.36, cloth('#e86a7a'), h); tbox(x - Math.sin(h) * a + Math.cos(h) * 0.2, 0.15, z + Math.cos(h) * a + Math.sin(h) * 0.2, 0.42, 0.14, 0.38, cloth('#d8556a'), h); } };
+  const blocks = (x, z) => { const cs = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#f78c6b']; for (let i = 0; i < 6; i++) tbox(x + (rnd() - 0.5) * 1.6, 0.2 + (i === 5 ? 0.4 : 0), z + (rnd() - 0.5) * 1.6, 0.4, 0.4, 0.4, wood(cs[i % 5]), rnd() * 3); };
+  const floorLamp = (x, z) => { add('cyl', 0.4, 0.08, 0.4, '#3a3f4b', [x, 0.04, z]); add('cyl', 0.045, 3.6, 0.045, '#3a3f4b', [x, 1.8, z]); add('cyl', 0.62, 0.8, 0.62, '#ffe2a8', [x, 3.8, z], { extra: { emissive: '#ffb347', emissiveIntensity: 0.85 }, cast: false }); };
+  const windowAt = (x, z, n) => { paper(x, 2.0, z, 4.4, 2.3, tex(T, 'sky', 256, 128, nightSky), n, { glow: 0.5 }); };
+  const steamers = [];
+  const dish = (x, y, z, r, food) => { add('cyl', r, 0.06, r, '#fbf7ee', [x, y + 0.03, z], { rough: 0.25, cast: false }); if (food) add('cyl', r * 0.66, 0.1, r * 0.66, food, [x, y + 0.09, z], { rough: 0.75, cast: false }); };
+
   const oak = tex(T, 'oak', 1024, 1024, (g, s) => planks(g, s, ['#c9935a', '#d6a26a', '#bf8750', '#cf9c63', '#c38e58', '#dbab74'], 'rgba(90,55,25,0.45)'), true);
   const walnut = tex(T, 'walnut', 1024, 1024, (g, s) => planks(g, s, ['#8a5a3c', '#946242', '#7f5236', '#9a6a48', '#855638'], 'rgba(40,22,10,0.5)'), true);
-  const tile = tex(T, 'tile', 512, 512, tiles, true);
-  floor(yA, yB, oak, 12, 0.6); floor(yB, yC, tile, 8, 0.42); floor(yC, yD, walnut, 12, 0.55);
-  // ---- walls: two long ones, two with doorways, and the two ends ----
-  const WALL = '#f1e6d3', SKIRT = '#b98a5e', POST = '#a8693c', DW = 3.0;
-  for (const z of [-HW, HW]) { box((yA + yD) / 2, WH / 2, z + Math.sign(z) * 0.15, yD - yA + 0.6, WH, 0.3, WALL); box((yA + yD) / 2, 0.18, z - Math.sign(z) * 0.03, yD - yA, 0.36, 0.08, SKIRT); }
-  box(yA - 0.15, WH / 2, 0, 0.3, WH, HW * 2, WALL); box(yD + 0.15, WH / 2, 0, 0.3, WH, HW * 2, WALL);
-  const bulbs = [];
-  const doorway = (x, left, right) => {
-    for (const sg of [-1, 1]) {
-      box(x, WH / 2, sg * (HW + DW) / 2, 0.3, WH, HW - DW, WALL); box(x - 0.17, 0.18, sg * (HW + DW) / 2, 0.06, 0.36, HW - DW, SKIRT);
-      box(x, WH / 2 + 0.1, sg * DW, 0.5, WH + 0.2, 0.34, POST);
-      claim(x, sg * (DW + 0.2), 0.5); for (let z = DW + 1; z < HW; z += 1) claim(x, sg * z, 0.6);
-    }
-    box(x, 0.03, 0, 0.5, 0.06, DW * 2, POST);   // the sill
-    paper(x - 0.17, 1.9, -DW - 1.0, 0.8, 2.9, tex(T, 'cp' + left, 128, 464, (g, w, h) => couplet(g, w, h, left)));
-    paper(x - 0.17, 1.9, DW + 1.0, 0.8, 2.9, tex(T, 'cp' + right, 128, 464, (g, w, h) => couplet(g, w, h, right)));
-    for (const sg of [-1, 1]) paper(x - 0.17, 1.9, sg * (DW + 4.2), 2.3, 2.3, tex(T, 'fu', 256, 256, (g, s) => diamond(g, s, '福')));
-    // a string of little lanterns across the opening
-    const n = 9;
-    for (let i = 0; i < n; i++) {
-      const u = i / (n - 1), z = (u * 2 - 1) * (DW - 0.25), y = WH + 0.15 - Math.sin(u * PI) * 0.75;
-      const m = new T.MeshStandardMaterial({ color: '#c8202c', emissive: '#ff5a2a', emissiveIntensity: 0.05, roughness: 0.5 });
-      const b = new T.Mesh(B.mesh('ball', 1, 1, 1, '#fff').geometry, m); b.scale.set(0.2, 0.25, 0.2); b.position.set(x - 0.3, y, z); b.userData.shared = true; G.sceneGroup.add(b);
-      bulbs.push({ x: x - 4 + i * 0.25, m, on: 0, max: 1.5 });
-    }
-  };
-  doorway(yB, '岁岁平安', '年年有余'); doorway(yC, '喜迎新春', '福满人间');
-  // the far wall of the living room
-  paper(yD - 0.02, 1.9, 0, 2.6, 2.6, tex(T, 'chun', 256, 256, (g, s) => diamond(g, s, '春')));
-  paper(yD - 0.02, 1.9, -3.2, 0.8, 2.9, tex(T, 'cp万事如意', 128, 464, (g, w, h) => couplet(g, w, h, '万事如意')));
-  paper(yD - 0.02, 1.9, 3.2, 0.8, 2.9, tex(T, 'cp恭喜发财', 128, 464, (g, w, h) => couplet(g, w, h, '恭喜发财')));
+  const tile = tex(T, 'tile', 512, 512, tiles, true), ktile = tex(T, 'ktile', 512, 512, ktiles, true);
+  // the rest of the flat, between the three legs: plain boards, for whatever shows over a wall
+  { const x0 = -8, x1 = FB.ox + HW, z0 = -HW, z1 = FC.oz + HC, g = new T.PlaneGeometry(x1 - x0, z1 - z0), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 12, uv.getY(i) * (z1 - z0) / 12);
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: oak, color: '#b9a48c', roughness: 0.7 })); m.rotation.x = -PI / 2; m.position.set((x0 + x1) / 2, -0.02, (z0 + z1) / 2); m.receiveShadow = true; G.sceneGroup.add(m); }
 
-  // ---- things ----
-  const WOOD = '#b9814f', DARK = '#7a4f30';
-  const table = (x, z, w, d, hgt, color, leg = 0.28) => {
-    box(x, hgt - 0.11, z, w, 0.22, d, color);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(x + sx * (w / 2 - 0.3), (hgt - 0.22) / 2, z + sz * (d / 2 - 0.3), leg, hgt - 0.22, leg, color);
-  };
-  const chair = (x, z, h, color = WOOD) => {   // h: the way the sitter faces
-    const c = Math.cos(h), s = Math.sin(h);
-    box(x, 1.5, z, 1.5, 0.14, 1.5, color, h);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) box(x + (a * c - b * s) * 0.62, 0.72, z + (a * s + b * c) * 0.62, 0.14, 1.44, 0.14, color, h);
-    box(x - c * 0.68, 2.35, z - s * 0.68, 0.14, 1.6, 1.5, color, h);
-    box(x, 1.6, z, 1.2, 0.1, 1.2, '#c8202c', h);
-  };
-  const lanterns = [];
-  const lantern = (x, z, s = 1) => {
-    const m = new T.MeshStandardMaterial({ color: '#c8202c', emissive: '#ff4a22', emissiveIntensity: 0.04, roughness: 0.45 });
-    const body = new T.Mesh(B.mesh('ball', 1, 1, 1, '#fff').geometry, m); body.userData.shared = true; body.scale.set(0.52 * s, 0.44 * s, 0.52 * s); body.position.set(x, 0.62 * s, z); body.castShadow = true; G.sceneGroup.add(body);
-    add('cyl', 0.24 * s, 0.1 * s, 0.24 * s, '#e9b949', [x, 1.06 * s, z], { metal: 0.6, rough: 0.35 }); add('cyl', 0.24 * s, 0.18 * s, 0.24 * s, '#e9b949', [x, 0.09 * s, z], { metal: 0.6, rough: 0.35 });
-    lanterns.push({ x, m, on: 0, max: 1.25 });
-  };
-  const kumquat = (x, z, s = 1) => {
-    add('cyl', 0.5 * s, 0.7 * s, 0.5 * s, '#b5523a', [x, 0.35 * s, z]); add('cyl', 0.08 * s, 0.9 * s, 0.08 * s, '#6b4a2a', [x, 1.1 * s, z]);
-    add('ball', 0.85 * s, 0.95 * s, 0.85 * s, '#2f7d46', [x, 2.1 * s, z], { rough: 0.9 }); add('ball', 0.6 * s, 0.6 * s, 0.6 * s, '#3a8f52', [x, 2.9 * s, z], { rough: 0.9 });
-    for (let i = 0; i < 9; i++) { const a = i * 2.4, r = (0.72 + (i % 3) * 0.08) * s, y = (1.6 + (i % 5) * 0.3) * s; add('ball', 0.12 * s, 0.12 * s, 0.12 * s, '#ffa51f', [x + Math.cos(a) * r, y, z + Math.sin(a) * r], { cast: false }); }
-    for (let i = 0; i < 3; i++) { const a = 1 + i * 2.1; box(x + Math.cos(a) * 0.9 * s, (2.2 - i * 0.25) * s, z + Math.sin(a) * 0.9 * s, 0.03, 0.34 * s, 0.2 * s, '#d8232f', a); }
-  };
-  const gift = (x, z, s, color, ribbon = '#ffd66b', h = 0.3) => { box(x, s / 2, z, s, s, s, color, h); box(x, s / 2, z, s * 1.02, s * 1.02, s * 0.16, ribbon, h); box(x, s / 2, z, s * 0.16, s * 1.02, s * 1.02, ribbon, h); add('ball', s * 0.16, s * 0.1, s * 0.16, ribbon, [x, s + 0.04, z]); };
-  const books = (x, y, z, n, h0 = 0) => { const cs = ['#2f6fb7', '#d8433f', '#e0a526', '#2f9e6f', '#7a5ab8', '#f4ead6']; for (let i = 0; i < n; i++) box(x + (rnd() - 0.5) * 0.12, y + 0.11 + i * 0.22, z + (rnd() - 0.5) * 0.12, 1.25, 0.21, 0.9, cs[(i * 3 + (x | 0)) % cs.length], h0 + (rnd() - 0.5) * 0.5); };
-  const cushion = (x, z, color) => { add('cyl', 1.0, 0.3, 1.0, color, [x, 0.15, z], { rough: 0.95 }); add('cyl', 0.2, 0.32, 0.2, '#ffd66b', [x, 0.16, z], { rough: 0.9 }); };
-  const slippers = (x, z, h) => { for (const a of [-0.28, 0.28]) box(x - Math.sin(h) * a, 0.07, z + Math.cos(h) * a, 0.85, 0.14, 0.36, '#e86a7a', h); };
-  const blocks = (x, z) => { const cs = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#f78c6b']; for (let i = 0; i < 6; i++) box(x + (rnd() - 0.5) * 1.6, 0.2 + (i === 5 ? 0.4 : 0), z + (rnd() - 0.5) * 1.6, 0.4, 0.4, 0.4, cs[i % 5], rnd() * 3); };
-  const at = (x, z, r, fn) => { const zz = spot(x, z, r); if (zz != null) fn(x, zz); };
-
-  // ===== the study =====
-  {
-    const d = A.desk, cx = (d.x0 + d.x1) / 2;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(cx + sx * (d.x1 - d.x0) / 2 * 0.93, (d.y - 0.2) / 2, d.z + sz * 1.75, 0.3, d.y - 0.2, 0.3, WOOD);
-    box(cx, d.y - 0.75, d.z - 1.9, d.x1 - d.x0 - 0.6, 0.9, 0.12, DARK);   // modesty panel
-    claim(cx, d.z, 5.6);
-    // on the desk: a lamp, a pile of books, a mug of pencils, an open notebook
+  // ======================================== LEG A: study, dining room ========================================
+  use(FA);
+  const xEnd = FB.ox, d1 = A.door1, kx0 = A.train.x0 - 1.6, yA = -8;
+  floor(yA, d1, -HW, HW, oak, 12, 0.6); floor(d1, kx0, -HW, HW, tile, 8, 0.42); floor(kx0, xEnd + HW, -HW, 22, ktile, 6, 0.35);
+  wall(yA, -HW, xEnd + HW, -HW); wall(yA, HW, xEnd - HW, HW); wall(yA, -HW, yA, HW);
+  cross(d1, -HW, HW, 0, 3.0, '岁岁平安', '年年有余');
+  {  // the study
+    const d = A.desk, cx = (d.x0 + d.x1) / 2, len = d.x1 - d.x0;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('cyl', 0.16, d.y - 0.2, 0.16, WOOD, [cx + sx * len / 2 * 0.93, (d.y - 0.2) / 2, d.z + sz * 1.75]);
+    tbox(cx, d.y - 0.75, d.z - 1.9, len - 0.6, 0.9, 0.1, wood(DARK)); tbox(cx + len / 2 - 1.2, d.y - 0.75, d.z, 1.9, 1.0, 3.4, wood('#a8693c'));
+    plane(cx, d.z, len, 4, grain, { y: d.y + 0.004, color: '#c08a55', rough: 0.5 });
+    claim(cx, d.z, 5.4);
     const lx = d.x0 + 0.9, lz = d.z - 1.45;
     add('cyl', 0.36, 0.08, 0.36, '#3a3f4b', [lx, d.y + 0.04, lz]); add('cyl', 0.05, 1.5, 0.05, '#3a3f4b', [lx, d.y + 0.8, lz]);
     add('cone', 0.6, 0.55, 0.6, '#ffd98a', [lx, d.y + 1.6, lz], { extra: { emissive: '#ffb347', emissiveIntensity: 0.9 }, cast: false });
     books(d.x0 + 3.0, d.y, d.z - 1.4, 3, 0.2);
-    add('cyl', 0.26, 0.5, 0.26, '#e8f0f4', [d.x0 + 5.2, d.y + 0.25, d.z + 1.45]);
-    for (let i = 0; i < 3; i++) add('cyl', 0.035, 0.7, 0.035, ['#f2b134', '#ef476f', '#118ab2'][i], [d.x0 + 5.12 + i * 0.08, d.y + 0.6, d.z + 1.4 + (i % 2) * 0.1], { rot: [0.25 - i * 0.2, 0, 0.2 * (i - 1)] });
+    add('cyl', 0.26, 0.5, 0.26, '#e8f0f4', [d.x0 + 5.2, d.y + 0.25, d.z + 1.45], { rough: 0.25 });
+    for (let i = 0; i < 3; i++) add('cyl', 0.035, 0.7, 0.035, ['#f2b134', '#ef476f', '#118ab2'][i], [d.x0 + 5.12 + i * 0.08, d.y + 0.6, d.z + 1.4 + (i % 2) * 0.1], { rot: [0.25 - i * 0.2, 0, 0.2 * (i - 1)], cast: false });
     box(d.x0 + 7.2, d.y + 0.03, d.z + 1.35, 1.3, 0.05, 0.95, '#fbf7ee', 0.15); box(d.x0 + 1.6, d.y + 0.03, d.z + 1.5, 0.9, 0.05, 0.6, '#d8232f', -0.3);
-    chair(cx - 0.6, d.z + 3.6, -PI / 2);
-    claim(cx - 0.6, d.z + 3.6, 1.6);
-    // a bookcase against the wall
-    for (const bx of [cx + 9, cx + 15]) {
-      box(bx, 1.7, -HW + 0.75, 4.6, 3.4, 1.1, DARK);
-      for (let s2 = 0; s2 < 3; s2++) for (let i = 0; i < 9; i++) box(bx - 1.9 + i * 0.47, 0.75 + s2 * 1.05, -HW + 1.33, 0.36, 0.7 + rnd() * 0.2, 0.1, ['#2f6fb7', '#d8433f', '#e0a526', '#2f9e6f', '#7a5ab8', '#f4ead6'][(i * 5 + s2 * 2) % 6], PI / 2 * 0);
+    plum(d.x0 + 6.6, d.z - 1.45, 0.55, d.y);
+    chair(cx - 0.6, d.z + 3.5, -PI / 2); claim(cx - 0.6, d.z + 3.5, 1.5);
+    windowAt(cx + 1, -HW + 0.17, PI / 2);
+    // bookcases against the wall, a reading lamp, a rug under the first floor run
+    for (const bx of [22, 27, 37.5]) {
+      tbox(bx, 1.7, -HW + 0.75, 4.6, 3.4, 1.1, wood(DARK));
+      for (let s2 = 0; s2 < 3; s2++) { box(bx, 0.42 + s2 * 1.05, -HW + 1.34, 4.3, 0.08, 0.1, '#5e3b22'); for (let i = 0; i < 9; i++) { const hgt = 0.62 + rnd() * 0.26; box(bx - 1.9 + i * 0.47, 0.46 + hgt / 2 + s2 * 1.05, -HW + 1.33, 0.36, hgt, 0.12, ['#2f6fb7', '#d8433f', '#e0a526', '#2f9e6f', '#7a5ab8', '#f4ead6'][(i * 5 + s2 * 2 + (bx | 0)) % 6]); } }
+      claim(bx, -HW + 0.8, 2.6);
     }
-    // rug under the first floor run
-    const rx = (A.run1[0] + A.run1[1]) / 2;
-    plane(rx - 1, 1.4, A.run1[1] - A.run1[0] - 4, 11.5, tex(T, 'rugA', 768, 384, (g, w, h) => rectRug(g, w, h, '#3f6f8f', '#e9d8b0', '#e9d8b0')));
-    at(A.run1[0] + 2.5, -3.6, 1.2, (x, z) => cushion(x, z, '#d8433f'));
-    at(A.run1[0] + 7, 6.8, 1.0, (x, z) => slippers(x, z, 0.5));
-    at(A.run1[0] + 12, -4.6, 1.3, (x, z) => blocks(x, z));
-    at(A.run1[0] + 17, 5.6, 1.3, (x, z) => kumquat(x, z, 0.9));
-    at(A.run1[0] + 21.5, -4.4, 1.2, (x, z) => books(x, 0, z, 4));
-    at(A.books[0] + 1.5, 3.4, 1.2, (x, z) => books(x, 0, z, 3, 0.6));
-    at(A.books[0] + 2.5, -3.6, 1.2, (x, z) => cushion(x, z, '#e0a526'));
-    at(A.cannon - 0.4, -3.4, 1.0, (x, z) => blocks(x, z));
+    floorLamp(32.2, -HW + 1.0); claim(32.2, -HW + 1.0, 0.8);
+    const r0 = A.run1[0], r1 = A.run1[1];
+    plane((r0 + r1) / 2 + 0.5, 1.2, r1 - r0 - 1, 9.6, tex(T, 'rugA', 768, 384, (g, w, h) => rectRug(g, w, h, '#3f6f8f', '#e9d8b0', '#e9d8b0')), { rough: 0.95 });
+    at(r0 + 2.0, -1.2, 1.2, (x, z) => cushion(x, z, '#d8433f'));
+    at(r0 + 5.5, 6.2, 1.0, (x, z) => slippers(x, z, 0.5));
+    at(r0 + 8.5, -2.6, 1.3, (x, z) => blocks(x, z));
+    at(r0 + 11, 5.2, 1.0, (x, z) => books(x, 0, z, 4));
+    at(r1 - 0.5, -3.6, 1.0, (x, z) => books(x, 0, z, 3, 0.6));
+    at(r1 + 1.5, 3.6, 1.2, (x, z) => cushion(x, z, '#e0a526'));
+    at(A.cup - 0.5, -4.2, 1.0, (x, z) => plum(x, z, 1.1));
+    at(A.cup - 1.6, 4.8, 1.1, (x, z) => gift(x, z, 1.1, '#2f6fb7'));
+    // an armchair by the track
+    tbox(19, 0.65, 6.1, 2.6, 1.3, 2.3, cloth('#6f8fa8')); tbox(19, 1.7, 7.0, 2.6, 1.6, 0.5, cloth('#617f97')); for (const s2 of [-1, 1]) tbox(19 + s2 * 1.45, 1.1, 6.1, 0.45, 2.0, 2.3, cloth('#617f97')); tbox(19, 1.42, 5.9, 1.1, 0.3, 1.1, cloth('#ffd166'), 0.5);
   }
-  // ===== the dining room =====
+  {  // the dining room: drums on the floor, the table the chain crosses, chairs, a sideboard
+    const t = A.table, cx = (t.x0 + t.x1) / 2, len = t.x1 - t.x0;
+    table(cx, 0, len, t.hw * 2, t.y, '#a86a3c', { noTop: true, apron: '#8f5a34', leg: '#8f5a34' });
+    plane(cx, 0, len, t.hw * 2, grain, { y: t.y + 0.004, color: '#b87644', rough: 0.45 });
+    plane(cx + 0.4, 0, len - 3.6, 1.7, tex(T, 'runner', 256, 64, (g, w, h) => rectRug(g, w, h, '#c8202c', '#f2c14e', '#f2c14e')), { y: t.y + 0.008, rough: 0.9 });
+    const clear = (x, z, r) => t.pts.every(p => Math.hypot(p[0] - x, p[1] - z) > r + 0.5);
+    const foods = ['#e98a3c', '#6fae4f', '#f2e2b0', '#c8553c', '#f6efe0', '#ffd166'];
+    let k = 0;
+    for (let x = t.x0 + 2.2; x < t.x1 - 2.2; x += 1.55) for (const sg of [-1, 1]) {
+      const z = sg * 1.9, r = 0.52;
+      if (!clear(x, z, r)) continue;
+      const kind = k++ % 5;
+      if (kind === 3) { add('cyl', 0.5, 0.42, 0.5, '#c9a36a', [x, t.y + 0.21, z], { rough: 0.8 }); add('cyl', 0.53, 0.07, 0.53, '#a8824a', [x, t.y + 0.44, z], { rough: 0.8, cast: false }); steamers.push([...Wp(x, z), t.y + 0.6]); }
+      else if (kind === 1) { add('ball', 0.36, 0.3, 0.36, '#f4f1ea', [x, t.y + 0.3, z], { rough: 0.2 }); add('cyl', 0.05, 0.4, 0.05, '#f4f1ea', [x + 0.42, t.y + 0.36, z], { rot: [0, 0, -0.9], rough: 0.2, cast: false }); add('ball', 0.09, 0.06, 0.09, '#c8202c', [x, t.y + 0.6, z], { cast: false }); steamers.push([...Wp(x + 0.6, z), t.y + 0.55]); }
+      else { dish(x, t.y, z, r, foods[k % foods.length]); if (kind === 4) for (let j = 0; j < 5; j++) dots.push([...((p) => [p[0], t.y + 0.2, p[1]])(Wp(x + Math.cos(j * 1.26) * 0.2, z + Math.sin(j * 1.26) * 0.2)), 0.11, '#fbf3e2']); }
+    }
+    for (const dx of [-3.3, 3.3]) for (const sg of [-1, 1]) { chair(cx + dx, sg * 4.25, -sg * PI / 2, '#8f5a34'); claim(cx + dx, sg * 4.25, 1.3); }
+    for (let x = t.x0 + 1; x <= t.x1; x += 2.2) claim(x, 0, 3.0);
+    tbox(cx, 1.2, -HW + 0.85, 7, 2.4, 1.3, wood('#8a5a3c')); box(cx, 2.43, -HW + 0.85, 7.2, 0.08, 1.4, '#6b432a'); claim(cx - 2, -HW + 0.9, 2); claim(cx + 2, -HW + 0.9, 2);
+    add('cyl', 0.6, 0.8, 0.6, '#f4f1ea', [cx - 2.2, 2.87, -HW + 0.9], { rough: 0.3 }); add('cyl', 0.45, 0.08, 0.45, '#d8433f', [cx - 2.2, 3.3, -HW + 0.9], { cast: false });
+    dish(cx + 1.4, 2.47, -HW + 0.9, 0.7); for (let i = 0; i < 6; i++) dots.push([...((p) => [p[0], 2.7 + (i > 3 ? 0.3 : 0), p[1]])(Wp(cx + 1.4 + Math.cos(i * 1.57) * (i > 3 ? 0.1 : 0.3), -HW + 0.9 + Math.sin(i * 1.57) * (i > 3 ? 0.1 : 0.3))), 0.2, '#ffa51f']);
+    paper(cx, 2.3, -HW + 0.17, 2.2, 2.2, dia('福'), PI / 2);
+    windowAt(cx, HW - 0.17, -PI / 2);
+    const dr = A.drums;
+    at(dr[0][0] + 1.7, -4.6, 1.1, (x, z) => gift(x, z, 1.2, '#2f9e6f'));
+    at(dr[1][0] + 1.7, 4.4, 1.0, (x, z) => { gift(x, z, 1.0, '#d8232f'); gift(x + 0.3, z + 1.2, 0.7, '#e0a526', '#d8232f', 0.9); });
+    at(dr[0][0], 4.6, 0.8, (x, z) => lantern(x, z));
+    at(dr[2][0] - 0.2, -4.2, 0.8, (x, z) => lantern(x, z));
+    at(A.basket + 0.6, 5.2, 1.0, (x, z) => slippers(x, z, 2.2));
+  }
+  {  // the kitchen corner: a counter along both outer walls, the fridge, something on the stove
+    const c0 = kx0 + 3.6, c1 = xEnd + HW - 0.2, zc = -HW + 1.25, top = 2.6;
+    tbox(kx0 + 1.5, 2.6, -HW + 1.3, 2.4, 5.2, 2.3, wood('#e8ecee')); box(kx0 + 1.5, 3.2, -HW + 2.47, 2.3, 0.06, 0.05, '#9aa3ab'); box(kx0 + 0.55, 2.2, -HW + 2.5, 0.1, 1.2, 0.08, '#9aa3ab'); claim(kx0 + 1.5, -HW + 1.3, 1.8);
+    tbox((c0 + c1) / 2, top / 2 - 0.08, zc, c1 - c0, top - 0.16, 2.2, wood('#f1ede4')); box((c0 + c1) / 2, top - 0.07, zc, c1 - c0 + 0.1, 0.14, 2.4, '#5b6770');
+    for (let x = c0 + 1.2; x < c1 - 1; x += 2.3) { box(x, 1.4, zc + 1.12, 0.06, 1.9, 0.04, '#cfc8ba'); box(x + 0.35, 1.9, zc + 1.14, 0.06, 0.4, 0.06, '#9aa3ab'); }
+    box(c0 + 3, top + 0.01, zc, 2.0, 0.04, 1.4, '#aeb7bd'); box(c0 + 3, top - 0.02, zc, 1.7, 0.06, 1.1, '#77828a'); add('cyl', 0.05, 0.7, 0.05, '#c9d1d6', [c0 + 3, top + 0.35, zc - 0.75], { metal: 0.8, rough: 0.25, cast: false });
+    add('cyl', 0.42, 0.75, 0.42, '#f4f1ea', [c0 + 6.4, top + 0.38, zc], { rough: 0.3 }); add('cyl', 0.3, 0.08, 0.3, '#d8433f', [c0 + 6.4, top + 0.8, zc], { cast: false });
+    box(c0 + 9, top + 0.05, zc + 0.1, 1.6, 0.1, 1.0, '#d9b17c'); for (let i = 0; i < 4; i++) dots.push([...((p) => [p[0], top + 0.22, p[1]])(Wp(c0 + 8.6 + i * 0.28, zc + 0.1 + (i % 2) * 0.2)), 0.14, ['#e4572e', '#6fae4f', '#ffa51f', '#6fae4f'][i]]);
+    for (let x = c0; x < c1; x += 2) claim(x, zc, 1.6);
+    use(FB);
+    const b0 = -HW + 2.3, b1 = 19.5, zb = -HW + 1.25;
+    tbox((b0 + b1) / 2, top / 2 - 0.08, zb, b1 - b0, top - 0.16, 2.2, wood('#f1ede4')); box((b0 + b1) / 2, top - 0.07, zb, b1 - b0 + 0.1, 0.14, 2.4, '#5b6770');
+    for (let x = b0 + 1.2; x < b1 - 1; x += 2.3) { box(x, 1.4, zb + 1.12, 0.06, 1.9, 0.04, '#cfc8ba'); box(x + 0.35, 1.9, zb + 1.14, 0.06, 0.4, 0.06, '#9aa3ab'); }
+    box(4, top + 0.02, zb, 2.6, 0.05, 1.7, '#23262d'); for (const [sx, sz] of [[-0.6, -0.4], [0.6, -0.4], [-0.6, 0.4], [0.6, 0.4]]) add('cyl', 0.3, 0.03, 0.3, '#3d424c', [4 + sx, top + 0.05, zb + sz], { cast: false });
+    add('cyl', 0.5, 0.55, 0.5, '#c9a227', [3.4, top + 0.33, zb - 0.4], { metal: 0.7, rough: 0.3 }); add('cyl', 0.53, 0.05, 0.53, '#e9d28a', [3.4, top + 0.63, zb - 0.4], { metal: 0.6, rough: 0.3, cast: false }); steamers.push([...Wp(3.4, zb - 0.4), top + 0.8]);
+    add('cyl', 0.32, 0.5, 0.32, '#d8433f', [9, top + 0.25, zb], { rough: 0.35 }); add('cyl', 0.05, 0.3, 0.05, '#d8433f', [9.36, top + 0.36, zb], { rot: [0, 0, -0.8], cast: false });
+    for (let i = 0; i < 3; i++) add('cyl', 0.2, 0.5 + i * 0.12, 0.2, ['#e9eef2', '#b9cbd2', '#f2c14e'][i], [13 + i * 0.6, top + 0.25 + i * 0.06, zb - 0.3], { rough: 0.35 });
+    plum(17.6, zb, 0.6, top);
+    for (let x = b0; x < b1; x += 2) claim(x, zb, 1.6);
+    // inside the bend: a kumquat and a few presents
+    kumquat(5.4, 5.6, 1.05); claim(5.4, 5.6, 1.4); gift(2.6, 5.9, 1.0, '#7a5ab8'); claim(2.6, 5.9, 1.0);
+  }
+
+  // ======================================== LEG B: kitchen floor, hall, bedroom ========================================
+  use(FB);
+  const zJ = 22, zEnd = FB.inv(0, FC.oz - HC)[0];   // where the hall meets the living room
+  floor(zJ, zEnd, -HW, HW, oak, 12, 0.6); floor(zJ + 2, zEnd - 3, HW, HW + 17, weave, 3, 0.95, 0, '#d9c7a8');
+  wall(-HW, -HW, zEnd + 2 * HC, -HW);
   {
-    const [t0, t1] = A.train, tx = (t0 + t1) / 2 - 1.2, tz = 5.3;
-    table(tx, tz, 8.6, 4.6, 2.9, '#a86a3c', 0.34); claim(tx - 3, tz, 2.6); claim(tx, tz, 2.6); claim(tx + 3, tz, 2.6);
-    plane(tx, tz, 7.4, 1.5, tex(T, 'runner', 256, 64, (g, w, h) => rectRug(g, w, h, '#c8202c', '#f2c14e', '#f2c14e')), { y: 2.915 });
-    // the New Year's Eve dinner
-    add('cyl', 0.95, 0.5, 0.95, '#c9a227', [tx, 3.15, tz], { metal: 0.7, rough: 0.3 }); add('cyl', 0.82, 0.06, 0.82, '#d8432f', [tx, 3.41, tz], { rough: 0.4 });
-    const dish = (x, z, r, food) => { add('cyl', r, 0.07, r, '#fbf7ee', [x, 2.94, z], { rough: 0.3 }); add('cyl', r * 0.68, 0.14, r * 0.68, food, [x, 3.02, z], { rough: 0.7 }); };
-    dish(tx - 2.6, tz - 0.9, 0.62, '#e98a3c'); dish(tx - 2.4, tz + 1.0, 0.62, '#6fae4f'); dish(tx + 2.5, tz - 1.0, 0.62, '#f2e2b0'); dish(tx + 2.7, tz + 0.9, 0.62, '#c8553c');
-    dish(tx - 1.1, tz + 1.5, 0.45, '#f6efe0'); dish(tx + 1.1, tz - 1.6, 0.45, '#f6efe0'); dish(tx - 3.7, tz, 0.4, '#ffd166'); dish(tx + 3.8, tz, 0.4, '#f6efe0');
-    for (const [dx, dz, h] of [[-2.2, 3.1, -PI / 2], [2.2, 3.1, -PI / 2], [-5.3, 0, 0], [5.3, 0, PI]]) { chair(tx + dx, tz + dz, h, '#8a5a3c'); claim(tx + dx, tz + dz, 1.3); }
-    // a sideboard on the other wall, with a rice cooker and oranges
-    box(tx + 2, 1.2, -HW + 0.9, 7, 2.4, 1.4, '#8a5a3c'); add('cyl', 0.6, 0.8, 0.6, '#f4f1ea', [tx + 0.5, 2.8, -HW + 0.95], { rough: 0.3 });
-    for (let i = 0; i < 5; i++) add('ball', 0.2, 0.2, 0.2, '#ffa51f', [tx + 3.4 + (i % 3) * 0.4 - (i > 2 ? -0.2 : 0), 2.6 + (i > 2 ? 0.32 : 0), -HW + 0.95], { cast: false });
-    at(A.funnel + 0.5, -5.2, 1.3, (x, z) => kumquat(x, z, 1));
-    at(t0 + 3, -3.6, 1.1, (x, z) => gift(x, z, 1.1, '#d8232f'));
-    at(t0 + 8.5, -5.0, 1.0, (x, z) => slippers(x, z, 2.2));
+    const dc = A.gift - 5.5, dh = 2.7;   // the bedroom door
+    wall(HW, HW, dc - dh, HW); wall(dc + dh, HW, zEnd, HW);
+    for (const sg of [-1, 1]) box(dc + sg * dh, WH / 2 + 0.1, HW, 0.34, WH + 0.2, 0.5, POST);
+    paper(dc - dh - 1.0, 1.9, HW - 0.18, 0.8, 2.9, cp('花开富贵'), -PI / 2); paper(dc + dh + 1.0, 1.9, HW - 0.18, 0.8, 2.9, cp('竹报平安'), -PI / 2);
+    // the bedroom seen through it
+    const bx = dc + 0.5, bz = HW + 7.5;
+    tbox(bx, 0.55, bz, 6.4, 1.1, 8.6, wood('#9a6a48')); tbox(bx, 1.25, bz - 0.2, 6.1, 0.5, 8.0, cloth('#f4efe6')); tbox(bx, 1.55, bz - 1.4, 6.2, 0.22, 5.4, cloth('#c9584a')); tbox(bx, 1.68, bz - 3.6, 6.2, 0.1, 0.9, cloth('#f2c14e'));
+    tbox(bx, 1.9, bz + 4.5, 6.6, 2.6, 0.4, wood('#7a4f30')); for (const s2 of [-1, 1]) tbox(bx + s2 * 1.5, 1.72, bz + 3.2, 2.2, 0.36, 1.3, cloth('#fbf7ee'));
+    tbox(bx - 4.6, 0.75, bz + 3.8, 1.6, 1.5, 1.5, wood('#9a6a48')); add('cyl', 0.5, 0.6, 0.5, '#ffe2a8', [bx - 4.6, 2.2, bz + 3.8], { extra: { emissive: '#ffb347', emissiveIntensity: 0.8 }, cast: false }); add('cyl', 0.06, 0.5, 0.06, '#3a3f4b', [bx - 4.6, 1.7, bz + 3.8]);
+    plane(bx, bz - 5.5, 5, 3, tex(T, 'rugBed', 256, 160, (g, w, h) => rectRug(g, w, h, '#8a5ab0', '#f0dcae', '#f0dcae')), { rough: 0.95 });
+  }
+  cross(zJ, -HW, HW, pathZ(zJ), 3.1, '喜迎新春', '福满人间');
+  {
     const r0 = A.run2[0], r1 = A.run2[1];
-    plane((r0 + r1) / 2, -1.2, r1 - r0 - 3, 9.5, tex(T, 'rugB', 768, 384, (g, w, h) => rectRug(g, w, h, '#b9482f', '#f0dcae', '#f0dcae')));
-    at(r0 + 3, 4.2, 1.2, (x, z) => blocks(x, z));
-    at(r0 + 8, -5.6, 1.2, (x, z) => cushion(x, z, '#2f9e6f'));
-    at(r0 + 12.5, 4.6, 1.3, (x, z) => { gift(x, z, 1.2, '#2f6fb7'); gift(x + 0.2, z + 1.3, 0.8, '#e0a526', '#d8232f', 0.9); });
-    at(r0 + 18, -5.2, 1.3, (x, z) => kumquat(x, z, 0.85));
+    // a stool the chain runs under
+    const sx = r0 + 5.2, sz = pathZ(sx), sh = Math.atan2(pathZ(sx + 0.6) - pathZ(sx - 0.6), 1.2); stool(sx, sz, sh); claim(sx, sz, 1.0);
+    plane((zJ + r1) / 2 + 1.5, -0.6, r1 - zJ + 2.5, 7.4, tex(T, 'rugB', 768, 384, (g, w, h) => rectRug(g, w, h, '#b9482f', '#f0dcae', '#f0dcae')), { rough: 0.95 });
+    at(r0 + 1.5, 4.4, 1.2, (x, z) => { add('cyl', 0.8, 0.9, 0.8, '#c9a36a', [x, 0.45, z], { rough: 0.9 }); for (let i = 0; i < 7; i++) dots.push([...((p) => [p[0], 0.95 + (i % 2) * 0.12, p[1]])(Wp(x + Math.cos(i * 0.9) * 0.4, z + Math.sin(i * 0.9) * 0.4)), 0.2, ['#6fae4f', '#e4572e', '#ffa51f', '#f2e2b0'][i % 4]]); });
+    at(r0 + 8.5, 4.0, 0.8, (x, z) => lantern(x, z));
+    at(zJ + 3.5, 5.0, 1.0, (x, z) => slippers(x, z, 1.2));
+    at(zJ + 5.5, -4.6, 0.8, (x, z) => lantern(x, z));
+    // hall furniture: a console with a vase, a shoe cabinet, a coat stand
+    tbox(zJ + 5, 1.05, -HW + 0.75, 4.2, 0.16, 1.1, wood('#8a5a3c')); for (const s2 of [-1, 1]) add('cyl', 0.07, 1.0, 0.07, '#6b432a', [zJ + 5 + s2 * 1.8, 0.5, -HW + 0.75]); plum(zJ + 5.6, -HW + 0.75, 0.75, 1.13); box(zJ + 3.9, 1.2, -HW + 0.75, 0.9, 0.14, 0.7, '#d8232f', 0.2); claim(zJ + 5, -HW + 0.8, 2.3);
+    paper(zJ + 5, 2.4, -HW + 0.18, 2.0, 2.0, dia('春'), PI / 2);
+    const px = A.pend;
+    at(px - 1.2, -5.2, 1.0, (x, z) => gift(x, z, 1.0, '#e0a526', '#d8232f'));
+    tbox(px + 3.5, 1.0, -HW + 0.8, 4.4, 2.0, 1.2, wood('#a8693c')); box(px + 3.5, 1.0, -HW + 1.42, 0.05, 1.8, 0.04, '#7a4f30'); for (const s2 of [-1, 1]) add('ball', 0.07, 0.07, 0.07, '#e9b949', [px + 3.5 + s2 * 0.3, 1.1, -HW + 1.45], { metal: 0.7, rough: 0.3, cast: false }); claim(px + 3.5, -HW + 0.8, 2.4);
+    slippers(px + 2.6, -HW + 2.2, PI / 2); slippers(px + 4.4, -HW + 2.3, PI / 2 + 0.2);
+    at(A.gift - 2.6, -5.0, 1.2, (x, z) => gift(x, z, 1.3, '#2f9e6f'));
+    at(A.gift + 2.4, 5.2, 1.1, (x, z) => gift(x, z, 1.0, '#7a5ab8'));
+    at(A.gift + 6.5, -4.4, 0.8, (x, z) => lantern(x, z));
+    at(A.gift + 7.5, 4.6, 1.0, (x, z) => plum(x, z, 1.15));
+    const cs = zEnd - 1.2; add('cyl', 0.5, 0.1, 0.5, '#3a3f4b', [cs, 0.05, -HW + 1.1]); add('cyl', 0.05, 4.2, 0.05, '#5a4636', [cs, 2.1, -HW + 1.1]); for (let i = 0; i < 4; i++) add('cyl', 0.025, 0.5, 0.025, '#5a4636', [cs + Math.cos(i * 1.57) * 0.2, 4.0, -HW + 1.1 + Math.sin(i * 1.57) * 0.2], { rot: [Math.sin(i * 1.57) * 0.9, 0, -Math.cos(i * 1.57) * 0.9], cast: false });
+    tbox(cs + 0.15, 3.0, -HW + 1.25, 0.5, 1.6, 0.35, cloth('#c8443a'));
   }
-  // ===== the living room =====
+
+  // ======================================== LEG C: living room ========================================
+  use(FC);
+  const cE = A.end, cS = FC.inv(FB.ox + HW, 0)[0];
+  floor(cS, cE, -HC, HC, walnut, 12, 0.55);
+  wall(cS, -HC, cE, -HC); wall(FC.inv(FB.ox - HW, 0)[0], HC, cE, HC); wall(cE, -HC, cE, HC);
+  paper(cE - 0.18, 1.9, 0, 2.6, 2.6, dia('春')); paper(cE - 0.18, 1.9, -3.2, 0.8, 2.9, cp('万事如意')); paper(cE - 0.18, 1.9, 3.2, 0.8, 2.9, cp('恭喜发财'));
   {
-    at(A.gift - 2.5, 5.4, 1.2, (x, z) => gift(x, z, 1.3, '#2f9e6f'));
-    at(A.gift + 1.5, -5.6, 1.1, (x, z) => gift(x, z, 1.0, '#7a5ab8'));
-    at(A.gift + 5.5, 4.6, 1.3, (x, z) => kumquat(x, z, 1));
+    // where the lantern lands: a door mat, a shoe bench
+    plane(-1.5, 2.2, 5.5, 3.6, tex(T, 'matIn', 256, 160, (g, w, h) => rectRug(g, w, h, '#a8232f', '#f2c14e', '#f2c14e')), { rough: 0.95, rot: -0.72 });
+    at(1.2, -4.6, 0.8, (x, z) => lantern(x, z), HC);
+    at(5.5, 4.4, 1.1, (x, z) => gift(x, z, 1.1, '#2f6fb7'), HC);
+    // the card table cloth on the floor, sofa one side, television the other
+    const k = A.cards, mx = (k.xm + k.x1) / 2 - 0.2;
+    plane(mx, 0, k.x1 - k.xm + 2.4, k.hw * 2 + 1.6, tex(T, 'felt', 512, 512, felt), { rough: 1 });
+    plane((k.x0 + k.xm) / 2 - 0.3, 0, k.xm - k.x0 + 0.2, 4.6, tex(T, 'felt2', 512, 256, felt), { rough: 1, y: 0.008 });
+    const sz = -HC + 1.6;
+    tbox(mx, 0.6, sz, 9.4, 1.2, 2.6, cloth('#c9744e')); tbox(mx, 1.7, sz - 1.0, 9.4, 1.8, 0.6, cloth('#b9623f')); for (const s2 of [-1, 1]) tbox(mx + s2 * 5.0, 1.0, sz, 0.7, 2.0, 2.6, cloth('#b9623f'));
+    for (const s2 of [-1, 0, 1]) tbox(mx + s2 * 3.0, 1.32, sz + 0.1, 2.8, 0.3, 2.2, cloth('#d38a62'));
+    for (const s2 of [-1, 1]) tbox(mx + s2 * 3.6, 1.75, sz - 0.2, 1.3, 1.0, 0.4, cloth(s2 < 0 ? '#ffd166' : '#d8232f'), 0.25 * s2);
+    floorLamp(mx - 6.4, sz + 0.2);
+    tbox(mx, 0.75, HC - 0.9, 9.6, 1.5, 1.3, wood(DARK)); tbox(mx, 3.2, HC - 0.55, 6.6, 3.2, 0.22, wood('#1b1d24')); paper(mx, 3.2, HC - 0.67, 6.2, 2.8, tex(T, 'tv', 256, 128, screen), -PI / 2, { glow: 0.9 });
+    plum(mx - 3.9, HC - 0.9, 0.7, 1.5); add('cyl', 0.5, 0.5, 0.5, '#3a3f4b', [mx + 4.0, 1.75, HC - 0.9], { rough: 0.4 });
+    // a low tea table beside the ribbon
+    const tx = k.x0 + 2.6, tz = -6.2;
+    add('cyl', 1.7, 0.14, 1.7, null, [tx, 1.05, tz], { mat: wood('#a86a3c') }); add('cyl', 0.16, 1.0, 0.16, '#8f5a34', [tx, 0.5, tz]); add('cyl', 0.9, 0.08, 0.9, '#8f5a34', [tx, 0.04, tz]);
+    dish(tx - 0.5, 1.12, tz + 0.3, 0.55); for (let i = 0; i < 5; i++) dots.push([...((p) => [p[0], 1.32 + (i > 3 ? 0.28 : 0), p[1]])(Wp(tx - 0.5 + Math.cos(i * 1.57) * (i > 3 ? 0 : 0.26), tz + 0.3 + Math.sin(i * 1.57) * (i > 3 ? 0 : 0.26))), 0.19, '#ffa51f']);
+    add('ball', 0.3, 0.26, 0.3, '#8a4a3a', [tx + 0.6, 1.36, tz - 0.4], { rough: 0.5 }); for (let i = 0; i < 3; i++) add('cyl', 0.11, 0.14, 0.11, '#8a4a3a', [tx + 0.2 + i * 0.3, 1.19, tz + 0.75 - i * 0.12], { rough: 0.5, cast: false });
+    steamers.push([...Wp(tx + 0.9, tz - 0.4), 1.6]);
+    cushion(tx + 0.4, tz + 2.9, '#d8433f'); cushion(tx - 2.2, tz + 0.6, '#e0a526');
+    // the popper alley on a pale mat
     const [a0, a1] = A.alley;
-    plane((a0 + a1) / 2 + 0.6, 0, a1 - a0 + 4.6, 8.6, tex(T, 'rugC', 768, 512, (g, w, h) => rectRug(g, w, h, '#efe2c6', '#c8202c', '#e9b949')));
-    plane(A.rug, 0, 11.6, 11.6, tex(T, 'rugR', 512, 512, roundRug), { alpha: true, y: 0.014 });
-    claim(A.rug, 0, 5.9);
-    // sofa and tea table on one side of the rug, the television on the other
-    const sx = A.rug, sz = -HW + 1.5;
-    box(sx, 0.55, sz, 8.4, 1.1, 2.4, '#c96f4a'); box(sx, 1.5, sz - 0.9, 8.4, 1.6, 0.6, '#b9603f'); for (const s2 of [-1, 1]) box(sx + s2 * 4.5, 0.95, sz, 0.7, 1.9, 2.4, '#b9603f');
-    for (const s2 of [-1, 0, 1]) box(sx + s2 * 2.6, 1.3, sz + 0.2, 1.3, 0.36, 1.3, ['#ffd166', '#d8232f', '#ffd166'][s2 + 1], 0.4);
-    box(sx, 0.9, HW - 0.8, 9, 1.8, 1.2, DARK); box(sx, 3.3, HW - 0.5, 6.4, 3.0, 0.25, '#1b1d24'); box(sx, 3.3, HW - 0.66, 6.0, 2.6, 0.06, '#30405c');
-    // pots and presents beside the last stretch
-    const s0 = A.slalom[0], s1 = A.slalom[1], n = Math.max(1, Math.round((s1 - s0) / 4.5));
-    for (let i = 0; i < n; i++) {
-      const x = s0 + (i + 0.5) * (s1 - s0) / n, z = pathZ(x), side = i % 2 ? 1 : -1;
-      at(x, z + side * 2.6, 1.2, (px, pz) => (i % 2 === 0 ? kumquat(px, pz, 0.9) : gift(px, pz, 1.25, '#2f6fb7')));
-    }
+    plane((a0 + a1) / 2 + 0.6, 0, a1 - a0 + 4.6, 8.6, tex(T, 'rugC', 768, 512, (g, w, h) => rectRug(g, w, h, '#efe2c6', '#c8202c', '#e9b949')), { rough: 0.95 });
+    for (const sg of [-1, 1]) { at((a0 + a1) / 2 - 2, sg * 6.2, 1.2, (x, z) => gift(x, z, 1.25, sg < 0 ? '#2f9e6f' : '#d8232f'), HC); at((a0 + a1) / 2 + 3, sg * 6.4, 0.8, (x, z) => lantern(x, z), HC); }
+    at(a1 + 2.5, -5.4, 1.0, (x, z) => plum(x, z, 1.1), HC);
     // the picture falls onto a dark mat with a gold line round it
     const p = A.panel, mx0 = p.x0 - 1.5, mx1 = p.x1 - 0.15, mz = p.z0 + 0.62;
     plane((mx0 + mx1) / 2, 0, mx1 - mx0, mz * 2, tex(T, 'mat', 512, 512, (g, w, h) => { g.fillStyle = '#1d2238'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9b949'; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10); }), { rough: 0.9 });
-    for (const sg of [-1, 1]) for (const u of [0.2, 0.5, 0.8]) { const x = p.x0 + (p.x1 - p.x0) * u; lantern(x, sg * (p.z0 + 2.5), 1.15); lanterns[lanterns.length - 1].x = p.x0 - 6 + u * 14; }
-    for (const sg of [-1, 1]) kumquat(p.x1 + 4.4, sg * 7, 1.25);
+    for (const sg of [-1, 1]) for (const u of [0.2, 0.5, 0.8]) lantern(p.x0 + (p.x1 - p.x0) * u, sg * (p.z0 + 2.6), 1.15, 13);
+    for (const sg of [-1, 1]) kumquat(p.x1 + 3.6, sg * 6.6, 1.2);
   }
-  // ---- floor lanterns along the whole route: each one lights as the chain reaches it ----
-  for (let x = A.run1[0] - 1, i = 0; x < A.panel.Sx - 3; x += 8.5, i++) {
-    const side = i % 2 ? 1 : -1, z = spot(x, pathZ(x) + side * 2.3, 0.75);
-    if (z != null) lantern(x, z);
+  // ---- floor lanterns along the route: each one lights as the chain reaches it ----
+  for (const [f, x0, x1, lim] of [[FA, A.run1[0] + 3, A.books[0], HW], [FB, A.run2[0] + 13, A.gift - 4, HW], [FC, A.c1[1] - 2, A.cards.x0 + 5, HC], [FC, A.back[0] + 1, A.back[1], HC]]) {
+    use(f);
+    for (let x = x0, i = 0; x < x1; x += 8.5, i++) { const side = i % 2 ? 1 : -1, z = spot(x, pathZ(x) + side * 2.4, 0.75, lim); if (z != null) lantern(x, z); }
   }
+  // ---- the instanced bits ----
+  const inst = (geo, mat, list) => {
+    if (!list.length) return; const m = new T.InstancedMesh(geo, mat, list.length), M = new T.Matrix4(), c = new T.Color();
+    list.forEach((d, i) => { M.makeScale(d[3], d[3], d[3]); M.setPosition(d[0], d[1], d[2]); m.setMatrixAt(i, M); m.setColorAt(i, c.set(d[4])); });
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; G.sceneGroup.add(m);
+  };
+  inst(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), leaves);
+  inst(new T.SphereGeometry(1, 10, 8), new T.MeshStandardMaterial({ roughness: 0.55 }), dots);
+
+  let steamT = 0;
   B.onFrame(dt => {
-    const fx = G.front.x, run = G.state === 'running' || G.state === 'done';
-    for (const L of lanterns) { const goal = run && fx > L.x - 1.5 ? 1 : 0; if (L.on !== goal) { L.on += Math.sign(goal - L.on) * Math.min(Math.abs(goal - L.on), dt * 2.5); L.m.emissiveIntensity = 0.04 + L.on * L.max; } }
-    for (const L of bulbs) { const goal = run && fx > L.x ? 1 : 0; if (L.on !== goal) { L.on += Math.sign(goal - L.on) * Math.min(Math.abs(goal - L.on), dt * 4); L.m.emissiveIntensity = 0.05 + L.on * L.max; } }
+    const f = G.front, run = G.state === 'running' || G.state === 'done';
+    for (const L of lamps) {
+      if (run && !L.lit && Math.hypot(f.x - L.x, f.z - L.z) < L.r) L.lit = true;
+      const goal = run && L.lit ? 1 : 0; if (!run) L.lit = false;
+      if (L.on !== goal) { L.on += Math.sign(goal - L.on) * Math.min(Math.abs(goal - L.on), dt * 2.5); L.m.emissiveIntensity = L.base + L.on * L.max; }
+    }
+    steamT += dt; if (steamT > 0.22) { steamT = 0; for (const s of steamers) if (Math.hypot(f.x - s[0], f.z - s[1]) < 24) G.fx.emit(s[0] + (Math.random() - 0.5) * 0.2, s[2], s[1] + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.4, (Math.random() - 0.5) * 0.25, '#f6f1e8', 0.12, 1.5, -0.25, 1.2, 3); }
   });
 }

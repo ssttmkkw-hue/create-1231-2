@@ -1,0 +1,13 @@
+{
+  "name": "domino-newyear-2027",
+  "private": true,
+  "description": "Domino · Hello 2027: a two-level 3D domino toy for phones.",
+  "scripts": {
+    "build": "node build.mjs https://ssttmkkw-hue.github.io/create-1231-2/"
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "0.14.0",
+    "esbuild": "^0.28.0",
+    "three": "0.170.0"
+  }
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>多米诺 · 你好 2027</title>
+<meta name="claude:search" content="Domino New Year 2027: a two-level 3D domino toy for phones. Swipe to push the first domino; a flower plays the Happy New Year song, then a long chain runs through a home and falls into a pixel picture of 2027.">
+<meta name="description" content="滑一下，推倒第一块骨牌。一朵花唱《新年好》，一条长长的骨牌穿过家里，最后倒出 2027 新年快乐。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="多米诺 · 你好 2027">
+<meta property="og:description" content="滑一下，推倒第一块骨牌，最后倒出 2027 新年快乐。">
+<meta property="og:image" content="%SITE%share.jpg">
+<meta itemprop="name" content="多米诺 · 你好 2027">
+<meta itemprop="description" content="滑一下，推倒第一块骨牌，最后倒出 2027 新年快乐。">
+<meta itemprop="image" content="%SITE%share.jpg">
+<meta name="theme-color" content="#15111f">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="x5-fullscreen" content="true">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- older WeChat builds take the first large image on the page as the share thumbnail -->
+<div style="display:none"><img src="share.jpg" width="600" height="600" alt=""></div>
+<canvas id="view" aria-label="Domino playground"></canvas>
+<div id="veil" class="veil"></div>
+
+<div id="loading" class="loading">
+  <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <h1 id="loadTitle">多米诺 · 你好 2027</h1>
+  <p id="loadMsg">Happy New Year</p>
+</div>
+
+<header class="top">
+  <div class="title">
+    <span id="lvNum" class="eyebrow"></span>
+    <b id="sceneName"></b>
+  </div>
+  <button id="btnSound" class="round" aria-label="Sound"></button>
+</header>
+
+<div id="greet" class="greet" hidden><span id="greetText"></span></div>
+<div id="hint" class="hint" role="status"><i class="hand" aria-hidden="true"></i><span id="hintText"></span></div>
+
+<section id="share" class="sheet" hidden aria-live="polite">
+  <p class="eyebrow" id="shareEyebrow"></p>
+  <h2 id="shareTitle"></h2>
+  <p id="shareText"></p>
+  <p id="shareHow" class="how" hidden></p>
+  <div class="row">
+    <button id="shareBtn" class="pill primary"></button>
+    <button id="shareAgain" class="pill"></button>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

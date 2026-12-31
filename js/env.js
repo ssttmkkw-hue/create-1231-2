@@ -73,6 +73,18 @@ export const ENVS = {
     sun: ['#ffe6bd', 1.5, [-0.45, 1, 0.5]], hemi: ['#ffe2b4', '#2a2c56', 0.9], fill: ['#ffc98a', 0.35], ibl: 0.5,
     ground: 'night', gcol: '#ffffff', rough: 0.5, bloom: [0.3, 0.82], exposure: 1.05, motes: ['#ffe0a0', 90, 0.05, 'rise'], style: 'ceramic', glowOnFall: 0.42,
   },
+  // plan C: the same dark flat, with warm dust in the lamplight; when the lights come on the bloom is turned down so that
+  // the fireworks keep their fine sparks
+  midnight: {
+    name: 'Midnight', hidden: true, sky: ['#050818', '#101a44', '#050818'], fog: ['#080d26', 0.004],
+    sun: ['#9db8ff', 0.85, [-0.45, 1, 0.5]], hemi: ['#5a70c8', '#0a0e26', 0.75], fill: ['#5f7fe0', 0.25], ibl: 0.4,
+    ground: 'night', gcol: '#ffffff', rough: 0.5, bloom: [0.3, 0.8], exposure: 1.05, motes: ['#ffe2b0', 120, 0.05, 'dust'], style: 'ceramic', glowOnFall: 0.42,
+  },
+  midnightOn: {
+    name: 'Midnight, lights on', hidden: true, sky: ['#070b24', '#1c2860', '#070b24'], fog: ['#141c48', 0.003],
+    sun: ['#ffe6bd', 1.4, [-0.45, 1, 0.5]], hemi: ['#ffe2b4', '#2a2c56', 0.82], fill: ['#ffc98a', 0.32], ibl: 0.5,
+    ground: 'night', gcol: '#ffffff', rough: 0.5, bloom: [0.17, 0.88], exposure: 1.05, motes: ['#ffe0a0', 110, 0.05, 'rise'], style: 'ceramic', glowOnFall: 0.42,
+  },
   eve: {
     name: 'New Year Eve', hidden: true, sky: ['#0d0618', '#3b1433', '#1a0a1e'], fog: ['#1a0a20', 0.006],
     sun: ['#ffe6cc', 2.5, [0.5, 1, 0.3]], hemi: ['#c9a2bc', '#1c0e18', 1.25], fill: ['#ff9f78', 0.4], ibl: 0.9,

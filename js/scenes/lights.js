@@ -196,7 +196,7 @@ function build(def, B, G) {
 }
 
 // The dark flat: one long child's room and study, a corner, the living room, the balcony over the city.
-export function scenery(kit, B, G, A) {
+function scenery(kit, B, G, A) {
   const { T, add, box, plane } = kit, HW = 9.2, WH = 2.9, { FA, FB, ox, pool, lit } = A, R = Math.random;
   const doms = G.ents.filter(e => e.kind === G.K.DOMINO || e.ptype === 'kinematic'), taken = [];
   // the beam and the robot need clear air too

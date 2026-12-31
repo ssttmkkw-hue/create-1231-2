@@ -3,7 +3,7 @@
 一个给手机竖屏做的新年小玩具：滑一下，推倒第一块骨牌，然后看着它一路倒下去。
 真实的三维物理，没有播放键、没有调速、没有回退，推一遍就是一遍。
 
-A 3D domino toy (one flower, then one of three second levels) for portrait phones. Swipe once to push the first domino and watch the chain run.
+A 3D domino toy (one flower, then one of four second levels) for portrait phones. Swipe once to push the first domino and watch the chain run.
 Real physics, no transport controls: one push, one run.
 
 ## 两关 · The two levels
@@ -27,7 +27,7 @@ Real physics, no transport controls: one push, one run.
 扑克牌用的是简化模型：每张牌按到达时间依次翻面（不是刚体碰撞），所以图案每次都能完整翻出来；骨牌、弹珠、小球、摆锤、
 气球和火车仍是真实物理。
 
-## 三个第二关，怎么选 · Three second levels
+## 四个第二关，怎么选 · Four second levels
 
 第二关现在有三个版本，供比较。三个都发生在一户普通人家里，路线、机关和终章各不相同。
 
@@ -36,11 +36,12 @@ Real physics, no transport controls: one push, one run.
 | **原第二关** 跨年夜 | 之前的版本，原样保留作对照 | 弹珠、玩具鼓、小火车、水晶球、扑克牌时钟等 | 夜空下错开的 2027（图案里没有「新年快乐」四个字，由页面文字显示） | `?level=2` |
 | **方案 A** 一桌年夜饭 | 镜头缩到桌面大小，从厨房案板一路走到长餐桌尽头。春节风格：红、金、青花、木头 | 擀面杖滚下案板 → 饺子滑进锅，蒸汽吹动风车 → 筷子敲响八只碗 → 茶壶连倒五杯茶 → 转盘上菜，长勺推倒下一块 → 麻将双螺旋 | 红纸卷轴从右向左展开：**新年 / 2027 / 快乐** | `?level=a` |
 | **方案 B** 点亮全家 | 家里关着灯等零点，骨牌把光从孩子的床上一路送到阳台。现代夜景风格：深蓝和灯光，没有春节元素 | 床边梯柜 → 发光钢琴毯 → 手电光经三面镜子和棱镜 → 七色彩虹骨牌 → 猫坐扫地机器人 → 音乐灯柱、窗帘 → 一罐萤火虫 | 一整面黑着的灯墙，最后合上电闸才逐字亮起：**2027 / 新年快乐** | `?level=b` |
+| **方案 C** 零点（现在的默认） | 方案 B 的夜色和灯光 + 原第二关的小球机关。元旦风格，没有春节元素 | 床边梯柜 → 发光钢琴毯 → 小球弹出、跳上三只玩具鼓 → 彩虹骨牌拐弯 → 摆锤 → 水晶球沿钢索滑下 → 跳动的音柱、拉开窗帘 | 阳台上一整片骨牌从远端倒回来，拼出分两行的 20 / 27，旁边一颗小爱心，没有任何文字；骨牌一分叉镜头就升到正上方等着，揭晓时不再转镜头 | `?level=c` |
 
-- **怎么切换**：开始前和播完后，屏幕上有一排按钮「第一关 / 原第二关 / 方案 A / 方案 B」，点哪个就去哪个；播放途中不显示。
+- **怎么切换**：开始前和播完后，屏幕上有一排按钮「第一关 / 原第二关 / 方案 A / 方案 B / 方案 C」，点哪个就去哪个；播放途中不显示。
 - **怎么选**：想要热闹、团圆、一眼就是过年，选 A；想要安静一点、有悬念、最后一下全亮，选 B。
-- 第一关播完默认接「原第二关」；点过哪个方案，之后从第一关开始就接哪个。选定后，把 `js/levels.js` 里的 `SECOND_DEFAULT` 改成对应编号即可。
-- A 的配乐是《茉莉花》，B 是《小星星》，都是传统曲调。两个方案里，茶壶、转盘、光束、扫地机器人等由程序带动，骨牌、擀面杖和饺子是真实物理。
+- 第一关播完默认接「方案 C」；点过哪个方案，之后从第一关开始就接哪个。选定后，把 `js/levels.js` 里的 `SECOND_DEFAULT` 改成对应编号即可。
+- A 的配乐是《茉莉花》，B 是《小星星》，C 和原第二关一样是《友谊地久天长》，都是传统曲调。两个方案里，茶壶、转盘、光束、扫地机器人等由程序带动，骨牌、擀面杖和饺子是真实物理。
 
 ## 玩法 · How to play
 
@@ -91,6 +92,6 @@ static server to play.
 GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / `/docs`**. The page is then served at
 `https://ssttmkkw-hue.github.io/create-1231-2/`.
 
-Useful while developing: `?level=2`, `?level=a` and `?level=b` start on a second level, `?seed=3` changes the random seed.
+Useful while developing: `?level=2`, `?level=a`, `?level=b` and `?level=c` start on a second level, `?seed=3` changes the random seed.
 
 Built with [three.js](https://threejs.org) and [Rapier](https://rapier.rs).

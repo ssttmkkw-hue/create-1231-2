@@ -19,7 +19,7 @@ const TEXT = {
   title: ['Domino · Hello 2027', '多米诺 · 你好 2027'], desc: ['Swipe to push the first domino. It ends with Happy New Year 2027.', '滑一下，推倒第一块骨牌，最后倒出 2027 新年快乐。'],
 };
 // the level picker, in the order of LEVELS
-const PICK = [['Level 1', 'Level 2', 'Plan A', 'Plan B'], ['第一关', '原第二关', '方案 A', '方案 B']];
+const PICK = [['Level 1', 'Level 2', 'Plan A', 'Plan B', 'Plan C'], ['第一关', '原第二关', '方案 A', '方案 B', '方案 C']];
 const t = k => TEXT[k][ZH ? 1 : 0];
 
 export function initUI(app, { audio }) {

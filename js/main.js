@@ -1,4 +1,4 @@
-// Domino New Year 2027: boot, main loop and the level flow (the flower, then one of three second levels; one push each).
+// Domino New Year 2027: boot, main loop and the level flow (the flower, then one of four second levels; one push each).
 import { initAwake } from './awake.js';
 import * as THREE from 'three';
 import { Game, K, RAPIER } from './engine.js';

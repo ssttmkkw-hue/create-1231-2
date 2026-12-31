@@ -57,6 +57,22 @@ export const ENVS = {
     sun: ['#fff0dc', 2.5, [0.2, 1, 0.6]], hemi: ['#ffe9d2', '#7a5240', 1.05], fill: ['#ffc890', 0.3], ibl: 0.55,
     ground: 'planks', gcol: '#ffffff', rough: 0.6, bloom: [0.1, 0.95], exposure: 1.0, motes: ['#ffe6c0', 70, 0.04, 'dust'], style: 'ceramic',
   },
+  // the two alternative second levels
+  feast: {
+    name: 'Reunion dinner', hidden: true, sky: ['#2a0f10', '#5a2418', '#2a0f10'], fog: ['#3a1814', 0.0022],
+    sun: ['#ffeccb', 2.6, [0.1, 1, 0.55]], hemi: ['#fff0da', '#8a4a30', 0.95], fill: ['#ffb878', 0.35], ibl: 0.55,
+    ground: 'planks', gcol: '#ffffff', rough: 0.6, bloom: [0.1, 0.95], exposure: 1.0, motes: ['#ffe0a8', 60, 0.045, 'dust'], style: 'ceramic',
+  },
+  lightsout: {
+    name: 'Lights out', hidden: true, sky: ['#050818', '#101a44', '#050818'], fog: ['#080d26', 0.004],
+    sun: ['#9db8ff', 0.85, [-0.45, 1, 0.5]], hemi: ['#5a70c8', '#0a0e26', 0.75], fill: ['#5f7fe0', 0.25], ibl: 0.4,
+    ground: 'night', gcol: '#ffffff', rough: 0.5, bloom: [0.32, 0.8], exposure: 1.05, motes: ['#9fc4ff', 70, 0.04, 'dust'], style: 'ceramic', glowOnFall: 0.42,
+  },
+  lightson: {
+    name: 'Lights on', hidden: true, sky: ['#0a1030', '#26357a', '#0a1030'], fog: ['#141c48', 0.003],
+    sun: ['#ffe6bd', 1.5, [-0.45, 1, 0.5]], hemi: ['#ffe2b4', '#2a2c56', 0.9], fill: ['#ffc98a', 0.35], ibl: 0.5,
+    ground: 'night', gcol: '#ffffff', rough: 0.5, bloom: [0.3, 0.82], exposure: 1.05, motes: ['#ffe0a0', 90, 0.05, 'rise'], style: 'ceramic', glowOnFall: 0.42,
+  },
   eve: {
     name: 'New Year Eve', hidden: true, sky: ['#0d0618', '#3b1433', '#1a0a1e'], fog: ['#1a0a20', 0.006],
     sun: ['#ffe6cc', 2.5, [0.5, 1, 0.3]], hemi: ['#c9a2bc', '#1c0e18', 1.25], fill: ['#ff9f78', 0.4], ibl: 0.9,

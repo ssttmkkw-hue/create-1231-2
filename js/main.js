@@ -1,4 +1,4 @@
-// Domino New Year 2027: boot, main loop and the level flow (two levels, one push each).
+// Domino New Year 2027: boot, main loop and the level flow (the flower, then one of three second levels; one push each).
 import { initAwake } from './awake.js';
 import * as THREE from 'three';
 import { Game, K, RAPIER } from './engine.js';
@@ -8,7 +8,7 @@ import { Env } from './env.js';
 import { CameraRig } from './camera.js';
 import { FX } from './fx.js';
 import { Audio } from './audio.js';
-import { LEVELS } from './scenes/newyear.js';
+import { LEVELS, SECOND, SECOND_DEFAULT, levelIndex } from './levels.js';
 import { initUI } from './ui.js';
 
 const G = new Game();
@@ -17,19 +17,19 @@ const params = new URLSearchParams(location.search);
 G.headless = params.has('headless');
 
 const app = {
-  G, LEVELS, ix: 0, seed: 1, busy: false,
+  G, LEVELS, ix: 0, second: SECOND_DEFAULT, seed: 1, busy: false,   // second: which second level follows the flower
   level() { return LEVELS[this.ix]; },
   go(ix, { veil = true, intro = true } = {}) {
     if (ix < 0 || ix >= LEVELS.length || this.busy) return;
     const run = () => {
-      this.ix = ix;
+      this.ix = ix; if (ix >= SECOND) this.second = ix;
       G.load(LEVELS[ix], this.seed, { intro });
       this.busy = false;
       document.getElementById('veil').classList.remove('on');
     };
     if (veil && !G.headless && G.state !== 'boot') { this.busy = true; document.getElementById('veil').classList.add('on'); setTimeout(run, 420); } else run();
   },
-  next() { if (this.ix + 1 < LEVELS.length) this.go(this.ix + 1); else this.restart(); },
+  next() { if (this.ix < SECOND) this.go(this.second); else this.restart(); },
   restart() { this.go(0); },
   // the one and only control: any swipe or tap pushes the first domino
   push() { G.audio.unlock(); if (G.state === 'ready' && !this.busy) G.start(); },
@@ -119,8 +119,7 @@ async function boot() {
   const ui = initUI(app, { audio });
   app.ui = ui;
 
-  const want = params.get('level') || '1', byId = LEVELS.findIndex(l => l.id === want);   // ?level=2 or ?level=home
-  let start = byId >= 0 ? byId : +want - 1;
+  let start = levelIndex(params.get('level') || '1');   // ?level=2, ?level=a, ?level=b
   if (params.get('seed')) app.seed = +params.get('seed');
   try { const hot = window.claude?.hot?.data; if (hot && hot.ix != null && !params.get('level')) start = hot.ix; window.claude?.hot?.snapshot?.(() => ({ ix: app.ix })); } catch (e) { /* no hot state */ }
   app.go(Math.max(0, Math.min(LEVELS.length - 1, start | 0)), { veil: false });

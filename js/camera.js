@@ -66,7 +66,7 @@ export class CameraRig {
     const stage = cfg.stage && cfg.stage(this.G, f);
     if (stage) {
       this.gyaw = yaw; this.gpitch = stage.pitch ?? 1.15; this.gt.set(stage.x, stage.y || 0, stage.z); this.trk = null;
-      const R = stage.r; this.gdist = this.fitBox({ x0: stage.x - R, x1: stage.x + R, z0: stage.z - R, z1: stage.z + R, ymax: 1 }, this.gt, yaw, this.gpitch);
+      const R = stage.r; this.gdist = stage.dist ?? this.fitBox({ x0: stage.x - R, x1: stage.x + R, z0: stage.z - R, z1: stage.z + R, ymax: 1 }, this.gt, yaw, this.gpitch);
       return;
     }
     const fd = ((this.G.hint && this.G.hint.dist) || (cfg.follow ?? 15)) * (port ? (cfg.portK ?? 1.3) : 1), lead = fd * (cfg.lead ?? 0.2);

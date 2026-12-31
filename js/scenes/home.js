@@ -90,10 +90,26 @@ function felt(g, w, h) {
   g.globalAlpha = 0.08; for (let i = 0; i < 1800; i++) { g.fillStyle = rnd() < 0.5 ? '#000' : '#9fe0c0'; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.globalAlpha = 1;
   g.strokeStyle = '#e9c46a'; g.lineWidth = 5; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 1.5; g.strokeRect(20, 20, w - 40, h - 40);
 }
+// the television: the countdown show, a minute before midnight
 function screen(g, w, h) {
-  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d1230'); gr.addColorStop(1, '#3a1638'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  for (const [cx, cy, col] of [[70, 50, '#ffd27a'], [170, 38, '#ff7b93'], [215, 78, '#8fd0ff']]) for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2, r = 12 + (i % 3) * 9; g.fillStyle = col; g.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.5, 2.5); }
-  g.fillStyle = '#c8202c'; g.fillRect(0, h - 26, w, 26); g.fillStyle = '#ffd978'; for (let i = 0; i < 9; i++) g.fillRect(14 + i * 27, h - 18, 16, 9);
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b1030'); gr.addColorStop(1, '#3a1650'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (const [cx, cy, col] of [[52, 34, '#ffd27a'], [206, 30, '#ff7ba6'], [128, 22, '#8fd0ff']]) for (let i = 0; i < 30; i++) { const a = i / 30 * PI * 2, r = 8 + (i % 3) * 7; g.fillStyle = col; g.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.5, 2.5); }
+  g.fillStyle = '#ffe9a8'; g.font = '700 54px ui-monospace, Menlo, Consolas, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('23:59', w / 2, h * 0.66);
+}
+function bannerTex(g, w, h) {
+  g.fillStyle = '#141a46'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9b949'; g.lineWidth = 6; g.strokeRect(7, 7, w - 14, h - 14);
+  g.fillStyle = '#ffd978'; g.font = '800 ' + Math.round(h * 0.5) + 'px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HAPPY NEW YEAR', w / 2, h * 0.54);
+  g.fillStyle = '#fff6d8'; for (const [x, y] of [[0.045, 0.3], [0.955, 0.3], [0.06, 0.74], [0.94, 0.74]]) { g.beginPath(); g.arc(w * x, h * y, h * 0.045, 0, PI * 2); g.fill(); }
+}
+function clockTex(g, s) {
+  const c = s / 2; g.clearRect(0, 0, s, s);
+  g.fillStyle = '#d9a63a'; g.beginPath(); g.arc(c, c, c - 2, 0, PI * 2); g.fill();
+  g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(c, c, c * 0.84, 0, PI * 2); g.fill();
+  g.strokeStyle = '#1a1f4d'; g.lineCap = 'round';
+  for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2, r0 = c * (i % 3 ? 0.7 : 0.62), r1 = c * 0.77; g.lineWidth = i % 3 ? s * 0.02 : s * 0.035; g.beginPath(); g.moveTo(c + Math.sin(a) * r0, c - Math.cos(a) * r0); g.lineTo(c + Math.sin(a) * r1, c - Math.cos(a) * r1); g.stroke(); }
+  const hand = (a, len, wd) => { g.lineWidth = wd; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.sin(a) * len, c - Math.cos(a) * len); g.stroke(); };
+  hand(-PI / 6, c * 0.62, s * 0.035); hand(-0.045, c * 0.42, s * 0.05);
+  g.fillStyle = '#e23a2c'; g.beginPath(); g.arc(c, c, s * 0.045, 0, PI * 2); g.fill();
 }
 function nightSky(g, w, h) {
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#101a3c'); gr.addColorStop(1, '#2a2f5c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -153,13 +169,15 @@ export function buildHome(B, G, A) {
     wall(x, za, x, c - half); wall(x, c + half, x, zb);
     for (const sg of [-1, 1]) { box(x, WH / 2 + 0.1, c + sg * half, 0.5, WH + 0.2, 0.34, POST); claim(x, c + sg * (half + 0.2), 0.6); }
     box(x, 0.03, c, 0.5, 0.06, half * 2, POST);
-    paper(x - 0.18, 1.9, c - half - 1.0, 0.8, 2.9, cp(left)); paper(x - 0.18, 1.9, c + half + 1.0, 0.8, 2.9, cp(right));
-    for (const sg of [-1, 1]) if (Math.abs((sg < 0 ? za : zb) - c) > half + 3.4) paper(x - 0.18, 1.9, c + sg * (half + 2.9), 1.9, 1.9, dia('福'));
+    const party = !left;
+    if (!party) { paper(x - 0.18, 1.9, c - half - 1.0, 0.8, 2.9, cp(left)); paper(x - 0.18, 1.9, c + half + 1.0, 0.8, 2.9, cp(right)); }
+    if (right !== false) for (const sg of [-1, 1]) if (Math.abs((sg < 0 ? za : zb) - c) > half + 3.4) paper(x - 0.18, 1.9, c + sg * (half + (party ? 2.2 : 2.9)), 1.9, 1.9, dia('福'));
     const n = 9, [lx, lz] = Wp(x - 3, c);
     for (let i = 0; i < n; i++) {
       const u = i / (n - 1), z = c + (u * 2 - 1) * (half - 0.25), y = WH + 0.15 - Math.sin(u * PI) * 0.75;
-      const m = new T.MeshStandardMaterial({ color: '#c8202c', emissive: '#ff5a2a', emissiveIntensity: 0.05, roughness: 0.5 });
-      const b = new T.Mesh(B.mesh('ball', 1, 1, 1, '#fff').geometry, m), [wx, wz] = Wp(x - 0.3, z); b.scale.set(0.2, 0.25, 0.2); b.position.set(wx, y, wz); b.userData.shared = true; G.sceneGroup.add(b);
+      const pc = party ? ['#ffd978', '#fff6e0', '#ff8fb0', '#8fd0ff'][i % 4] : '#c8202c';
+      const m = new T.MeshStandardMaterial({ color: pc, emissive: party ? pc : '#ff5a2a', emissiveIntensity: 0.05, roughness: 0.5 });
+      const b = new T.Mesh(B.mesh('ball', 1, 1, 1, '#fff').geometry, m), [wx, wz] = Wp(x - 0.3, z); b.scale.set(party ? 0.16 : 0.2, party ? 0.16 : 0.25, party ? 0.16 : 0.2); b.position.set(wx, y, wz); b.userData.shared = true; G.sceneGroup.add(b);
       lamps.push({ x: lx, z: lz, m, on: 0, max: 1.5, base: 0.05, r: 5 + i * 0.25 });
     }
   };
@@ -184,6 +202,48 @@ export function buildHome(B, G, A) {
     add('cyl', 0.24 * s, 0.1 * s, 0.24 * s, '#e9b949', [x, 1.06 * s, z], { metal: 0.6, rough: 0.35 }); add('cyl', 0.24 * s, 0.18 * s, 0.24 * s, '#e9b949', [x, 0.09 * s, z], { metal: 0.6, rough: 0.35 });
     for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; add('cyl', 0.012 * s, 0.8 * s, 0.012 * s, '#e9b949', [x + Math.cos(a) * 0.5 * s, 0.62 * s, z + Math.sin(a) * 0.5 * s], { cast: false, metal: 0.5, rough: 0.4 }); }
     lamps.push({ x: wx, z: wz, m, on: 0, max: 1.25, base: 0.04, r: range });
+  };
+  // a glass globe on a brass foot: it lights as the chain reaches it
+  const globe = (x, z, s = 1, range = 8, tint = '#ffb648') => {
+    const m = new T.MeshStandardMaterial({ color: '#ffe3ad', emissive: tint, emissiveIntensity: 0.05, roughness: 0.3 }), [wx, wz] = Wp(x, z);
+    const body = new T.Mesh(B.mesh('ball', 1, 1, 1, '#fff').geometry, m); body.userData.shared = true; body.scale.setScalar(0.34 * s); body.position.set(wx, 0.46 * s, wz); body.castShadow = true; G.sceneGroup.add(body);
+    add('cyl', 0.27 * s, 0.14 * s, 0.27 * s, '#c9a24a', [x, 0.07 * s, z], { metal: 0.7, rough: 0.3 });
+    lamps.push({ x: wx, z: wz, m, on: 0, max: 1.1, base: 0.05, r: range });
+  };
+  // a thin rod between two points given in the current frame
+  const UP = new T.Vector3(0, 1, 0);
+  const rod = (a, b, r, color) => {
+    const [ax, az] = Wp(a[0], a[2]), [bx, bz] = Wp(b[0], b[2]), d = new T.Vector3(bx - ax, b[1] - a[1], bz - az), len = d.length();
+    const m = B.mesh('cyl', r, len, r, color, { p: [(ax + bx) / 2, (a[1] + b[1]) / 2, (az + bz) / 2], cast: false }); m.quaternion.setFromUnitVectors(UP, d.normalize()); return B.deco(m);
+  };
+  // a bunch of balloons on ribbons, tied to a small weight
+  const PARTY = ['#e9b949', '#f8f3e6', '#24306e', '#e9b949', '#d8475f', '#f8f3e6'];
+  const balloons = (x, z, n = 5, hgt = 3.1, cols = PARTY) => {
+    add('cyl', 0.24, 0.22, 0.24, '#c9a24a', [x, 0.11, z], { metal: 0.6, rough: 0.35 });
+    for (let i = 0; i < n; i++) {
+      const a = i / Math.max(1, n - 1) * PI * 2 + rnd(), r = i === 0 ? 0.05 : 0.5 + rnd() * 0.25, y = hgt + (i === 0 ? 0.65 : (rnd() - 0.5) * 0.8), bx = x + Math.cos(a) * r, bz = z + Math.sin(a) * r, c = cols[i % cols.length];
+      const m = add('ball', 0.44, 0.54, 0.44, c, [bx, y, bz], { rough: c === '#e9b949' ? 0.28 : 0.2, metal: c === '#e9b949' ? 0.55 : 0.05 }); m.castShadow = true;
+      add('cone', 0.07, 0.1, 0.07, c, [bx, y - 0.57, bz], { cast: false });
+      rod([x, 0.2, z], [bx, y - 0.6, bz], 0.011, '#efe6d2');
+    }
+  };
+  // pennants on a line between two points (current frame), sagging in the middle
+  const penGeo = new T.BufferGeometry(); penGeo.setAttribute('position', new T.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0, -1, 0], 3)); penGeo.computeVertexNormals();
+  const penMat = {};
+  const bunting = (a, b, n, sag = 0.5, size = 0.42) => {
+    const pt = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * PI) * sag, a[2] + (b[2] - a[2]) * u];
+    const [ax, az] = Wp(a[0], a[2]), [bx, bz] = Wp(b[0], b[2]), ang = Math.atan2(bz - az, bx - ax);
+    for (let i = 0; i < n; i++) {
+      const u0 = i / n, u1 = (i + 1) / n, p = pt((u0 + u1) / 2), c = PARTY[i % PARTY.length], [wx, wz] = Wp(p[0], p[2]);
+      const m = new T.Mesh(penGeo, penMat[c] ||= new T.MeshStandardMaterial({ color: c, roughness: 0.8, side: T.DoubleSide }));
+      m.scale.set(size * 0.9, size * 1.15, 1); m.rotation.y = -ang; m.position.set(wx, p[1], wz); m.userData.shared = true; G.sceneGroup.add(m);
+      rod(pt(u0), pt(u1), 0.012, '#efe6d2');
+    }
+  };
+  const hat = (x, y, z, c, tilt = 0) => { add('cone', 0.24, 0.6, 0.24, c, [x, y + 0.3, z], { rot: [tilt, 0, tilt * 0.6], rough: 0.6 }); add('ball', 0.07, 0.07, 0.07, '#fff6e0', [x - tilt * 0.12, y + 0.62, z + tilt * 0.3], { cast: false }); };
+  const champagne = (x, y, z) => {
+    add('cyl', 0.13, 0.5, 0.13, '#1f4a36', [x, y + 0.25, z], { rough: 0.2 }); add('cyl', 0.05, 0.3, 0.05, '#1f4a36', [x, y + 0.62, z], { rough: 0.2 }); add('cyl', 0.06, 0.14, 0.06, '#e9b949', [x, y + 0.76, z], { metal: 0.7, rough: 0.3 });
+    for (const [dx, dz] of [[0.42, 0.12], [0.3, -0.3]]) { add('cyl', 0.1, 0.02, 0.1, '#f4f1ea', [x + dx, y + 0.01, z + dz], { cast: false }); add('cyl', 0.012, 0.22, 0.012, '#f4f1ea', [x + dx, y + 0.12, z + dz], { cast: false }); add('cone', 0.08, 0.26, 0.08, '#f6d98a', [x + dx, y + 0.35, z + dz], { rot: [PI, 0, 0], rough: 0.15, cast: false }); }
   };
   // a potted kumquat: a porcelain pot, a thin trunk, loose clumps of leaves you can see between, small fruit
   const kumquat = (x, z, s = 1) => {
@@ -231,7 +291,7 @@ export function buildHome(B, G, A) {
   const xEnd = FB.ox, d1 = A.door1, kx0 = A.train.x0 - 1.6, yA = -8;
   floor(yA, d1, -HW, HW, oak, 12, 0.6); floor(d1, kx0, -HW, HW, tile, 8, 0.42); floor(kx0, xEnd + HW, -HW, 22, ktile, 6, 0.35);
   wall(yA, -HW, xEnd + HW, -HW); wall(yA, HW, xEnd - HW, HW); wall(yA, -HW, yA, HW);
-  cross(d1, -HW, HW, 0, 3.0, '岁岁平安', '年年有余');
+  cross(d1, -HW, HW, 0, 3.0, null, true);
   {  // the study
     const d = A.desk, cx = (d.x0 + d.x1) / 2, len = d.x1 - d.x0;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add('cyl', 0.16, d.y - 0.2, 0.16, WOOD, [cx + sx * len / 2 * 0.93, (d.y - 0.2) / 2, d.z + sz * 1.75]);
@@ -338,7 +398,7 @@ export function buildHome(B, G, A) {
     tbox(bx - 4.6, 0.75, bz + 3.8, 1.6, 1.5, 1.5, wood('#9a6a48')); add('cyl', 0.5, 0.6, 0.5, '#ffe2a8', [bx - 4.6, 2.2, bz + 3.8], { extra: { emissive: '#ffb347', emissiveIntensity: 0.8 }, cast: false }); add('cyl', 0.06, 0.5, 0.06, '#3a3f4b', [bx - 4.6, 1.7, bz + 3.8]);
     plane(bx, bz - 5.5, 5, 3, tex(T, 'rugBed', 256, 160, (g, w, h) => rectRug(g, w, h, '#8a5ab0', '#f0dcae', '#f0dcae')), { rough: 0.95 });
   }
-  cross(zJ, -HW, HW, pathZ(zJ), 3.1, '喜迎新春', '福满人间');
+  cross(zJ, -HW, HW, pathZ(zJ), 3.1, null, false);
   {
     const r0 = A.run2[0], r1 = A.run2[1];
     // a stool the chain runs under
@@ -350,7 +410,7 @@ export function buildHome(B, G, A) {
     at(zJ + 5.5, -4.6, 0.8, (x, z) => lantern(x, z));
     // hall furniture: a console with a vase, a shoe cabinet, a coat stand
     tbox(zJ + 5, 1.05, -HW + 0.75, 4.2, 0.16, 1.1, wood('#8a5a3c')); for (const s2 of [-1, 1]) add('cyl', 0.07, 1.0, 0.07, '#6b432a', [zJ + 5 + s2 * 1.8, 0.5, -HW + 0.75]); plum(zJ + 5.6, -HW + 0.75, 0.75, 1.13); box(zJ + 3.9, 1.2, -HW + 0.75, 0.9, 0.14, 0.7, '#d8232f', 0.2); claim(zJ + 5, -HW + 0.8, 2.3);
-    paper(zJ + 5, 2.4, -HW + 0.18, 2.0, 2.0, dia('春'), PI / 2);
+    paper(zJ + 5, 2.45, -HW + 0.18, 1.7, 1.7, tex(T, 'clock', 256, 256, clockTex), PI / 2);
     const px = A.pend;
     at(px - 1.2, -5.2, 1.0, (x, z) => gift(x, z, 1.0, '#e0a526', '#d8232f'));
     tbox(px + 3.5, 1.0, -HW + 0.8, 4.4, 2.0, 1.2, wood('#a8693c')); box(px + 3.5, 1.0, -HW + 1.42, 0.05, 1.8, 0.04, '#7a4f30'); for (const s2 of [-1, 1]) add('ball', 0.07, 0.07, 0.07, '#e9b949', [px + 3.5 + s2 * 0.3, 1.1, -HW + 1.45], { metal: 0.7, rough: 0.3, cast: false }); claim(px + 3.5, -HW + 0.8, 2.4);
@@ -368,11 +428,28 @@ export function buildHome(B, G, A) {
   const cE = A.end, cS = FC.inv(FB.ox + HW, 0)[0];
   floor(cS, cE, -HC, HC, walnut, 12, 0.55);
   wall(cS, -HC, cE, -HC); wall(FC.inv(FB.ox - HW, 0)[0], HC, cE, HC); wall(cE, -HC, cE, HC);
-  paper(cE - 0.18, 1.9, 0, 2.6, 2.6, dia('春')); paper(cE - 0.18, 1.9, -3.2, 0.8, 2.9, cp('万事如意')); paper(cE - 0.18, 1.9, 3.2, 0.8, 2.9, cp('恭喜发财'));
+  {
+    // a terrace outside the long wall: during the last stretch the camera looks in over it
+    const t0 = -HC - 0.2, t1 = -HC - 10.5, deck = tex(T, 'deck', 1024, 1024, (g, s2) => planks(g, s2, ['#5b4a44', '#66544c', '#544540', '#6c5a52', '#5f4e47'], 'rgba(20,14,12,0.55)'), true);
+    floor(cS, cE, t1, t0, deck, 9, 0.8, -0.03);
+    box((cS + cE) / 2, 0.55, t1, cE - cS, 1.1, 0.3, '#e7dccb'); box((cS + cE) / 2, 1.14, t1, cE - cS + 0.2, 0.1, 0.46, '#b98a5e');
+    for (const xx of [cS, cE]) box(xx, 0.55, (t0 + t1) / 2, 0.3, 1.1, t0 - t1, '#e7dccb');
+    for (let xx = cS + 5, i = 0; xx < cE - 2; xx += 7.5, i++) {
+      if (i % 2) {   // a planter with a clipped bush
+        tbox(xx, 0.4, t0 - 1.5, 1.5, 0.8, 1.5, wood('#6b4a35')); leaves.push([...Wp(xx, t0 - 1.5).reduce((a, v, k) => (k ? [a[0], 1.55, v] : [v]), []), 0.95, '#2f6b45']); leaves.push([...Wp(xx + 0.3, t0 - 1.3).reduce((a, v, k) => (k ? [a[0], 2.3, v] : [v]), []), 0.6, '#3a7d50']);
+      } else globe(xx, t0 - 1.3, 1.3, 16, '#ffb648');
+    }
+    // a string of small lights along the top of the wall, on the terrace side
+    const sm = new T.MeshBasicMaterial({ color: '#ffd98a', toneMapped: false }), sg = new T.SphereGeometry(0.09, 8, 6), nB = Math.floor((cE - cS) / 1.1), bulbs = new T.InstancedMesh(sg, sm, nB), M4 = new T.Matrix4();
+    for (let i = 0; i < nB; i++) { const [wx, wz] = Wp(cS + 0.6 + i * 1.1, t0 - 0.12); M4.makeTranslation(wx, WH - 0.25 - 0.22 * Math.abs(Math.sin(i * 0.6)), wz); bulbs.setMatrixAt(i, M4); }
+    bulbs.frustumCulled = false; G.sceneGroup.add(bulbs);
+  }
+  paper(cE - 0.18, 1.75, 0, 11.5, 1.7, tex(T, 'banner', 1024, 152, bannerTex), PI, { glow: 0.35 });
+  bunting([cE - 0.3, WH + 0.1, -HC + 0.6], [cE - 0.3, WH + 0.1, -0.2], 13, 0.7, 0.5); bunting([cE - 0.3, WH + 0.1, 0.2], [cE - 0.3, WH + 0.1, HC - 0.6], 13, 0.7, 0.5);
   {
     // where the lantern lands: a door mat, a shoe bench
     plane(-1.5, 2.2, 5.5, 3.6, tex(T, 'matIn', 256, 160, (g, w, h) => rectRug(g, w, h, '#a8232f', '#f2c14e', '#f2c14e')), { rough: 0.95, rot: -0.72 });
-    at(1.2, -4.6, 0.8, (x, z) => lantern(x, z), HC);
+    at(1.2, -4.6, 0.8, (x, z) => globe(x, z), HC);
     at(5.5, 4.4, 1.1, (x, z) => gift(x, z, 1.1, '#2f6fb7'), HC);
     // the card table cloth on the floor, sofa one side, television the other
     const k = A.cards, mx = (k.xm + k.x1) / 2 - 0.2;
@@ -385,28 +462,54 @@ export function buildHome(B, G, A) {
     floorLamp(mx - 6.4, sz + 0.2);
     tbox(mx, 0.75, HC - 0.9, 9.6, 1.5, 1.3, wood(DARK)); tbox(mx, 3.2, HC - 0.55, 6.6, 3.2, 0.22, wood('#1b1d24')); paper(mx, 3.2, HC - 0.67, 6.2, 2.8, tex(T, 'tv', 256, 128, screen), -PI / 2, { glow: 0.9 });
     plum(mx - 3.9, HC - 0.9, 0.7, 1.5); add('cyl', 0.5, 0.5, 0.5, '#3a3f4b', [mx + 4.0, 1.75, HC - 0.9], { rough: 0.4 });
+    bunting([mx - 5.2, WH + 0.2, -HC + 0.25], [mx + 5.2, WH + 0.2, -HC + 0.25], 14, 0.6, 0.46);
+    at(mx + 7.2, -HC + 2.0, 0.9, (x, z) => balloons(x, z, 5, 3.3), HC); at(mx + 6.6, HC - 2.2, 0.9, (x, z) => balloons(x, z, 4, 3.0), HC);
+    hat(mx - 3.0, 1.47, sz + 0.2, '#24306e', 0.5); hat(mx + 1.4, 1.47, sz + 0.5, '#e9b949', -0.4);
     // a low tea table beside the ribbon
     const tx = k.x0 + 2.6, tz = -6.2;
     add('cyl', 1.7, 0.14, 1.7, null, [tx, 1.05, tz], { mat: wood('#a86a3c') }); add('cyl', 0.16, 1.0, 0.16, '#8f5a34', [tx, 0.5, tz]); add('cyl', 0.9, 0.08, 0.9, '#8f5a34', [tx, 0.04, tz]);
     dish(tx - 0.5, 1.12, tz + 0.3, 0.55); for (let i = 0; i < 5; i++) dots.push([...((p) => [p[0], 1.32 + (i > 3 ? 0.28 : 0), p[1]])(Wp(tx - 0.5 + Math.cos(i * 1.57) * (i > 3 ? 0 : 0.26), tz + 0.3 + Math.sin(i * 1.57) * (i > 3 ? 0 : 0.26))), 0.19, '#ffa51f']);
     add('ball', 0.3, 0.26, 0.3, '#8a4a3a', [tx + 0.6, 1.36, tz - 0.4], { rough: 0.5 }); for (let i = 0; i < 3; i++) add('cyl', 0.11, 0.14, 0.11, '#8a4a3a', [tx + 0.2 + i * 0.3, 1.19, tz + 0.75 - i * 0.12], { rough: 0.5, cast: false });
     steamers.push([...Wp(tx + 0.9, tz - 0.4), 1.6]);
+    champagne(tx - 0.2, 1.12, tz - 0.75);
     cushion(tx + 0.4, tz + 2.9, '#d8433f'); cushion(tx - 2.2, tz + 0.6, '#e0a526');
     // the popper alley on a pale mat
     const [a0, a1] = A.alley;
     plane((a0 + a1) / 2 + 0.6, 0, a1 - a0 + 4.6, 8.6, tex(T, 'rugC', 768, 512, (g, w, h) => rectRug(g, w, h, '#efe2c6', '#c8202c', '#e9b949')), { rough: 0.95 });
-    for (const sg of [-1, 1]) { at((a0 + a1) / 2 - 2, sg * 6.2, 1.2, (x, z) => gift(x, z, 1.25, sg < 0 ? '#2f9e6f' : '#d8232f'), HC); at((a0 + a1) / 2 + 3, sg * 6.4, 0.8, (x, z) => lantern(x, z), HC); }
+    for (const sg of [-1, 1]) { at((a0 + a1) / 2 - 2, sg * 6.2, 1.2, (x, z) => gift(x, z, 1.25, sg < 0 ? '#2f9e6f' : '#d8232f'), HC); at((a0 + a1) / 2 + 3, sg * 6.4, 0.8, (x, z) => (sg < 0 ? balloons(x, z, 4, 2.9) : globe(x, z)), HC); }
     at(a1 + 2.5, -5.4, 1.0, (x, z) => plum(x, z, 1.1), HC);
     // the picture falls onto a dark mat with a gold line round it
     const p = A.panel, mx0 = p.x0 - 1.5, mx1 = p.x1 - 0.15, mz = p.z0 + 0.62;
     plane((mx0 + mx1) / 2, 0, mx1 - mx0, mz * 2, tex(T, 'mat', 512, 512, (g, w, h) => { g.fillStyle = '#1d2238'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9b949'; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10); }), { rough: 0.9 });
-    for (const sg of [-1, 1]) for (const u of [0.2, 0.5, 0.8]) lantern(p.x0 + (p.x1 - p.x0) * u, sg * (p.z0 + 2.6), 1.15, 13);
-    for (const sg of [-1, 1]) kumquat(p.x1 + 3.6, sg * 6.6, 1.2);
+    for (const sg of [-1, 1]) for (const u of [0.2, 0.5, 0.8]) globe(p.x0 + (p.x1 - p.x0) * u, sg * (p.z0 + 2.7), 1.1, 13, u === 0.5 ? '#ff9ab8' : '#ffb648');
+    for (const sg of [-1, 1]) { balloons(p.x1 + 3.4, sg * 6.8, 6, 3.2); gift(p.x1 + 4.6, sg * 3.6, 1.1, sg < 0 ? '#24306e' : '#d8475f', '#ffd66b', 0.3 * sg); gift(p.x1 + 3.3, sg * 2.2, 0.8, '#f8f3e6', '#e9b949', -0.4 * sg); }
   }
   // ---- floor lanterns along the route: each one lights as the chain reaches it ----
   for (const [f, x0, x1, lim] of [[FA, A.run1[0] + 3, A.books[0], HW], [FB, A.run2[0] + 13, A.gift - 4, HW], [FC, A.c1[1] - 2, A.cards.x0 + 5, HC], [FC, A.back[0] + 1, A.back[1], HC]]) {
     use(f);
-    for (let x = x0, i = 0; x < x1; x += 8.5, i++) { const side = i % 2 ? 1 : -1, z = spot(x, pathZ(x) + side * 2.4, 0.75, lim); if (z != null) lantern(x, z); }
+    for (let x = x0, i = 0; x < x1; x += 8.5, i++) { const side = i % 2 ? 1 : -1, z = spot(x, pathZ(x) + side * 2.4, 0.75, lim); if (z != null) (i % 3 === 1 ? lantern : globe)(x, z); }
+  }
+  // ---- the city at night, far below the windows: whatever shows beyond the walls is lit streets, not a void ----
+  {
+    const cx = (FB.ox - 8) / 2, cz = (FC.oz + HC - HW) / 2, yC = -75, cell = 15, half = 16, per = G.lowQ ? 6 : 10, n = (half * 2) * (half * 2) * per, roads = half * 4 + 2;
+    const base = new T.Mesh(new T.PlaneGeometry(cell * half * 2.6, cell * half * 2.6), new T.MeshBasicMaterial({ color: '#0b0e26', fog: false })); base.rotation.x = -PI / 2; base.position.set(cx, yC - 0.5, cz); G.sceneGroup.add(base);
+    const lights = new T.InstancedMesh(new T.BoxGeometry(1, 0.1, 1), new T.MeshBasicMaterial({ fog: false, toneMapped: false }), n + roads), M = new T.Matrix4(), c = new T.Color();
+    const cols = ['#ffcf7a', '#ffb45a', '#fff0c8', '#ffd98a', '#ffd98a', '#9fc4ff', '#ff8f6b'];
+    let k = 0;
+    for (let bx = -half; bx < half; bx++) for (let bz = -half; bz < half; bz++) {
+      const busy = 0.35 + 0.65 * rnd();   // some blocks are brighter than others
+      for (let i = 0; i < per; i++) {
+        const sz = 0.3 + rnd() * 0.5;
+        M.makeScale(sz * (1 + rnd()), 1, sz * (1 + rnd())); M.setPosition(cx + (bx + 0.14 + rnd() * 0.72) * cell, yC, cz + (bz + 0.14 + rnd() * 0.72) * cell); lights.setMatrixAt(k, M);
+        lights.setColorAt(k++, c.set(cols[(rnd() * cols.length) | 0]).multiplyScalar(busy * (0.45 + rnd() * 0.75)));
+      }
+    }
+    for (let i = 0; i <= half * 2; i++) for (const along of [0, 1]) {   // streets between the blocks
+      const o = (i - half) * cell;
+      M.makeScale(along ? cell * half * 2 : 0.5, 1, along ? 0.5 : cell * half * 2); M.setPosition(cx + (along ? 0 : o), yC - 0.1, cz + (along ? o : 0)); lights.setMatrixAt(k, M);
+      lights.setColorAt(k++, c.set('#ffb45a').multiplyScalar(i % 3 === 0 ? 0.3 : 0.12));
+    }
+    lights.count = k; lights.frustumCulled = false; G.sceneGroup.add(lights);
   }
   // ---- the instanced bits ----
   const inst = (geo, mat, list) => {

@@ -37,8 +37,15 @@ export function addGadgets(B, G) {
     e.release = () => { if (e.released) return; e.released = true; B.setType(e, 'dynamic'); e.rb.wakeUp(); };
     if (o.frame !== false) {
       const side = new THREE.Vector3(-Math.sin(h), 0, Math.cos(h)), wd = o.frameW || 1.6;
-      for (const s of [-1, 1]) B.deco(B.mesh('cyl', 0.07, y + 0.1, 0.07, '#8a8f99', { p: [x + side.x * wd * s, (y + 0.1) / 2, z + side.z * wd * s], metal: 0.7, rough: 0.35 }));
-      const bar = B.mesh('cyl', 0.06, wd * 2 + 0.3, 0.06, '#8a8f99', { p: [x, y, z], metal: 0.7, rough: 0.35 }); bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), side); B.deco(bar);
+      const fc = o.frameColor || '#8a8f99', fm = o.frameColor ? { rough: 0.6 } : { metal: 0.7, rough: 0.35 }, cap = { metal: 0.7, rough: 0.3 };
+      for (const s of [-1, 1]) {
+        const px = x + side.x * wd * s, pz = z + side.z * wd * s;
+        B.deco(B.mesh('cyl', 0.085, y + 0.1, 0.085, fc, { p: [px, (y + 0.1) / 2, pz], ...fm }));
+        B.deco(B.mesh('cyl', 0.3, 0.12, 0.3, fc, { p: [px, 0.06, pz], ...fm })); B.deco(B.mesh('cyl', 0.15, 0.1, 0.15, '#e9b949', { p: [px, 0.17, pz], ...cap }));
+        B.deco(B.mesh('ball', 0.15, 0.15, 0.15, '#e9b949', { p: [px, y + 0.24, pz], ...cap }));
+      }
+      const bar = B.mesh('cyl', 0.07, wd * 2 + 0.3, 0.07, fc, { p: [x, y, z], ...fm }); bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), side); B.deco(bar);
+      B.deco(B.mesh('ball', 0.11, 0.11, 0.11, '#e9b949', { p: [x, y, z], ...cap }));
     }
     return e;
   };
@@ -168,7 +175,7 @@ export function addGadgets(B, G) {
 
   // Sliding gate: a slab that glides out of the way when open() is called.
   B.gate = (x, y, z, sx, sy, sz, o = {}) => {
-    const g = B.mesh('box', sx, sy, sz, o.color || '#ef476f'), q = hpQ(o.h || 0), move = o.move || [0, sy * 1.15, 0], dur = o.dur || 0.4;
+    const g = o.obj || B.mesh('box', sx, sy, sz, o.color || '#ef476f'), q = hpQ(o.h || 0), move = o.move || [0, sy * 1.15, 0], dur = o.dur || 0.4;
     const e = B.part(x, y, z, { type: 'kinematic', q, obj: g, shapes: [{ box: [sx / 2, sy / 2, sz / 2] }], friction: 0.3, rad: Math.max(sx, sy, sz) });
     let t = -1;
     B.onStep(h => {

@@ -5,6 +5,7 @@
 // Both are laid out for a tall phone screen: the chain travels up the screen and the camera slides along with it.
 import * as P from '../paths.js';
 import { buildHome } from './home.js';
+import { picture } from './picture.js';
 import { makeDeck } from './cards.js';
 
 const PI = Math.PI, TAU = PI * 2, PENTA = [0, 2, 4, 7, 9];
@@ -98,57 +99,6 @@ const flower = {
 };
 
 // ---------- level 2: round the home to 2027 ----------
-const DIG = {
-  2: ['011110', '111111', '110011', '000011', '000110', '001100', '011000', '110000', '111111', '111111'],
-  0: ['011110', '111111', '110011', '110011', '110011', '110011', '110011', '110011', '111111', '011110'],
-  7: ['111111', '111111', '000011', '000110', '000110', '001100', '001100', '011000', '011000', '011000'],
-};
-// 11 x 11 characters, after the WenQuanYi bitmap font
-const HAN = {
-  新: ['00010000011', '11111101100', '01000101000', '00101001000', '11111101111', '00010001010', '11111101010', '00010001010', '01010101010', '10010010010', '00110100010'],
-  年: ['00100000000', '00111111111', '01000010000', '10000010000', '00111111110', '00100010000', '00100010000', '11111111111', '00000010000', '00000010000', '00000010000'],
-  快: ['00100010000', '00100010000', '00110111110', '10101010010', '10100010010', '10111111111', '00100010000', '00100011000', '00100100100', '00101000010', '00110000001'],
-  乐: ['00000001110', '00111110000', '00100000000', '00100010000', '00100010000', '00111111111', '00000010000', '00010010100', '00100010010', '01000010001', '00000110000'],
-};
-// 16 x 16, same source: the card mosaic
-const FU = ['0100000000000000', '0010001111111110', '0010000000000000', '1111100111111100', '0001000100000100', '0001000100000100', '0010000111111100', '0011000000000000', '0110101111111110', '1010101000100010', '0010001000100010', '0010001111111110', '0010001000100010', '0010001000100010', '0010001111111110', '0010001000000010'];
-
-// The closing picture as seen on screen: px[row from the top][column from the left]. A warm glow sits behind the year
-// and fades through crimson to a deep wine at the corners; the figures are gold with a shadow, the greeting is cream.
-function picture(T, W, H, rng) {
-  const C = h => new T.Color(h), mix = (a, b, t) => a.clone().lerp(b, Math.max(0, Math.min(1, t)));
-  const hot = C('#e23a2c'), red = C('#c2202f'), crim = C('#8a1338'), wine = C('#4b1040'), night = C('#2b0f3a');
-  const cx = (W - 1) / 2, cy = 6.5, px = [], ink = [];
-  for (let r = 0; r < H; r++) {
-    px.push([]); ink.push([]);
-    for (let c = 0; c < W; c++) {
-      const d = Math.hypot(c - cx, (r - cy) * 0.85) / 15;
-      let k = d < 0.3 ? mix(hot, red, d / 0.3) : d < 0.8 ? mix(red, crim, (d - 0.3) / 0.5) : mix(crim, wine, (d - 0.8) / 0.7);
-      k = mix(k, night, Math.max(0, (r - 22) / (H - 22)) * 0.5);
-      // rays fanning out from behind the year
-      const a = Math.atan2(r - cy, c - cx), ray = Math.floor((a / TAU + 1) * 22) % 2 === 0;
-      if (ray && d > 0.5) k.offsetHSL(0, 0, 0.03 * Math.min(1, (d - 0.5) * 4));
-      k.offsetHSL(0, 0, (rng() - 0.5) * 0.018);
-      px[r].push(k); ink[r].push(0);
-    }
-  }
-  const put = (rows, r0, c0, grad) => rows.forEach((row, j) => [...row].forEach((v, i) => { if (v === '1') { px[r0 + j][c0 + i] = grad(j / (rows.length - 1), i / (row.length - 1)); ink[r0 + j][c0 + i] = 1; } }));
-  const gold = (v, u) => (v < 0.5 ? mix(C('#fffce6'), C('#ffe680'), v * 2) : mix(C('#ffe680'), C('#ffbe3d'), v * 2 - 1)).offsetHSL(0, 0, u < 0.2 ? 0.02 : 0);
-  const cream = (v) => mix(C('#fffaf0'), C('#ffd3ad'), v);
-  [2, 0, 2, 7].forEach((d, i) => put(DIG[d], 2, 1 + i * 7, gold));
-  put(HAN.新, 14, 2, cream); put(HAN.年, 14, 16, cream); put(HAN.快, 27, 2, cream); put(HAN.乐, 27, 16, cream);
-  // a soft shadow below and to the right of every stroke
-  const shade = C('#3a0a22');
-  for (let r = H - 2; r >= 1; r--) for (let c = W - 2; c >= 1; c--) if (!ink[r][c] && ink[r - 1][c - 1]) px[r][c] = mix(px[r][c], shade, r < 13 ? 0.72 : 0.5);
-  // fairy lights between the lines, and a beaded border
-  const lights = ['#ffd65c', '#ff8f6b', '#fff3c4', '#ffb347'];
-  for (let c = 2; c < W - 2; c += 2) { px[12][c] = C(lights[(c / 2) % 4]); px[25][c + (c < W - 3 ? 1 : 0)] = mix(C(lights[(c / 2 + 1) % 4]), px[25][c], 0.25); }
-  for (let c = 0; c < W; c++) for (const r of [0, H - 1]) px[r][c] = c % 2 ? C('#a3162f') : C('#f2bd4b');
-  for (let r = 0; r < H; r++) for (const c of [0, W - 1]) px[r][c] = r % 2 ? C('#a3162f') : C('#f2bd4b');
-  for (const [r, c] of [[0, 0], [0, W - 1], [H - 1, 0], [H - 1, W - 1]]) px[r][c] = C('#fff0b4');
-  return px;
-}
-// A gently winding path from a to b (both travelling +x) whose length is exactly `len`.
 function sLen(a, b, len, cycles = 1.5, sign = 1) {
   const make = amp => { const pts = [], n = 96; for (let i = 0; i <= n; i++) { const u = i / n, w = Math.sin(PI * u); pts.push([a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u * u * (3 - 2 * u) + sign * amp * Math.sin(TAU * cycles * u) * w * w]); } return pts; };
   let lo = 0, hi = 6;
@@ -179,11 +129,11 @@ const frame = (ox, oz, th) => {
 
 const HOME_CAM = { pitch: 0.8, yaw: PI, yawGoal: PI, yawRate: 0.5, track: true, close: true, follow: 15.5, followPitch: 0.6, lead: 0.2, latRate: 1.2, latLimit: 2.2, ease: 2.4, spin: 0, finish: 'top' };
 const home = {
-  id: 'home', name: 'Hello 2027', zh: '你好 2027', env: 'home', style: 'ceramic', quiet: 0.45, melody: false, key: 65, last: true, noGround: true, noRewind: true, doneDelay: 2.4,
+  id: 'home', name: "New Year's Eve", zh: '跨年夜', env: 'home', style: 'ceramic', quiet: 0.45, melody: false, key: 65, last: true, noGround: true, noRewind: true, doneDelay: 2.4,
   cam: { ...HOME_CAM },
   build(B, G, rng) { return buildCourse(this, B, G, rng); },
   onHit(e, G) { playChord(e, G); if (e.act) { const f = e.act; e.act = null; f(e); } },
-  onFall(e, G) { if (!this.fin && e.field && G.fallen >= G.total - 8) this.celebrate(G); },
+  onFall(e, G) { if (this.finale) this.finale.fell(e); if (!this.fin && e.field && G.fallen >= G.total - 8) this.celebrate(G); },
   onDone(G) { if (!this.fin) this.celebrate(G); },
   // fireworks round the picture (not over it), then paper confetti drifting down
   celebrate(G) {
@@ -191,18 +141,18 @@ const home = {
     const f = this.field, R = Math.random, key = 65, fx = G.fx;
     const types = ['peony', 'ring', 'willow', 'peony', 'palm', 'peony', 'ring', 'willow'], hues = [0.11, 0.97, 0.13, 0.55, 0.06, 0.94, 0.33, 0.12];
     // most shells burst beyond the two ends of the picture (top and bottom of a tall screen), some at its sides, a few small ones over it
-    for (let i = 0; i < 15; i++) G.after(0.15 + i * 0.36 + R() * 0.12, () => {
+    for (let i = 0; i < 15; i++) G.after(1.25 + i * 0.36 + R() * 0.12, () => {
       const k = i % 4, sg = i % 2 ? -1 : 1, over = k === 3;
       const x = over ? f.cx + (R() - 0.5) * f.hx * 1.5 : k === 2 ? f.cx + (R() - 0.5) * f.hx * 1.8 : f.cx + sg * (f.hx + 2.5 + R() * 4.5);
       const z = over ? f.cz + (R() - 0.5) * f.hz * 1.4 : k === 2 ? f.cz + sg * (f.hz + 1.5 + R() * 3) : f.cz + (R() - 0.5) * f.hz * 2.2;
       fx.rocket(x, z, 5.5 + R() * 3.5, { type: types[i % types.length], hue: hues[i % hues.length] + (R() - 0.5) * 0.04, scale: over ? 0.85 : 1.2 + R() * 0.45, size: over ? 2.2 : 2.9 });
     });
     const cols = ['#ffd27a', '#ff8fa3', '#fff3d0', '#ffb347', '#ff6b81', '#7fd6ff'];
-    for (let i = 0; i < 110; i++) G.after(0.3 + R() * 4.2, () => fx.emit(f.cx + (R() - 0.5) * f.hx * 2.6, 9 + R() * 3, f.cz + (R() - 0.5) * f.hz * 2.8, (R() - 0.5) * 1.6, -1, (R() - 0.5) * 1.6, cols[(R() * cols.length) | 0], 0.2 + R() * 0.12, 4.5, 1.2, 0.9, 2));
+    for (let i = 0; i < 110; i++) G.after(1.4 + R() * 4.2, () => fx.emit(f.cx + (R() - 0.5) * f.hx * 2.6, 9 + R() * 3, f.cz + (R() - 0.5) * f.hz * 2.8, (R() - 0.5) * 1.6, -1, (R() - 0.5) * 1.6, cols[(R() * cols.length) | 0], 0.2 + R() * 0.12, 4.5, 1.2, 0.9, 2));
     [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => G.after(0.12 + i * 0.13, () => G.audio.note(key + s, 'bell', 0.42 - i * 0.03)));
     [-24, -17, -12].forEach(s => G.audio.note(key + s, 'piano', 0.4));
-    G.after(5.4, () => {});
-    G.emit('greet');
+    G.after(6.5, () => {});
+    G.after(1.1, () => G.emit('greet'));
   },
 };
 
@@ -233,6 +183,8 @@ function buildCourse(def, B, G, rng) {
   const mrun = (pts, o = {}) => P.resample(pts, 0.6, { fit: true }).map((p, i) => lay(p, { ...o, starter: o.starter && i === 0 }));
   const plain = (pts, col) => { for (const p of P.resample(pts, 0.6, { fit: true })) keepL(p.x, p.z, 0.75); return B.run(F.pts(pts), { spacing: 0.6, color: col }); };
   const last = a => a[a.length - 1];
+  const UPV = new T.Vector3(0, 1, 0);
+  const rodW = (a, b, r, color, o = {}) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length(), m = B.mesh('cyl', r, len, r, color, { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], cast: false, ...o }); m.quaternion.setFromUnitVectors(UPV, d.normalize()); return B.deco(m); };
 
   // =====================================================================================================
   // LEG A (travelling +x): the study desk, the floor, a ball over three drums and along the dinner table
@@ -265,13 +217,22 @@ function buildCourse(def, B, G, rng) {
   const pads = [[xc + 3.8, 0.8], [xc + 7.2, 1.5], [xc + 10.6, 2.2], [tx0 + 1.2, tableY]];   // where it lands: three drums, then the table
   const bb = B.ball(xc, 0.4 + rB, 0, rB, { color: '#fff3dc', linDamp: 0, angDamp: 0.3, track: true, density: 2, restitution: 0 });
   B.slab(xc, 0.2, 0, 0.8, 0.4, 0.8, { invisible: true });
-  B.deco(B.mesh('cyl', 0.56, 0.95, 0.56, '#c8202c', { p: [xc, 0.4, 0], rough: 0.45 })); B.deco(B.mesh('cyl', 0.6, 0.1, 0.6, '#e9b949', { p: [xc, 0.86, 0], metal: 0.6, rough: 0.35 }));
+  // the launcher: a navy tub with gold hoops and a ring of stars
+  B.deco(B.mesh('cyl', 0.56, 0.95, 0.56, '#24306e', { p: [xc, 0.4, 0], rough: 0.45 }));
+  for (const [y, r] of [[0.06, 0.62], [0.47, 0.585], [0.86, 0.63]]) B.deco(B.mesh('cyl', r, y === 0.47 ? 0.05 : 0.1, r, '#e9b949', { p: [xc, y, 0], metal: 0.6, rough: 0.35 }));
+  for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; B.deco(B.mesh('ball', 0.055, 0.055, 0.03, '#fff3c4', { p: [xc + Math.cos(a) * 0.565, 0.67, Math.sin(a) * 0.565], rot: [0, -a + PI / 2, 0], cast: false })); }
   const heads = [];
   pads.slice(0, 3).forEach(([px, top], i) => {
     B.slab(px, top / 2, 0, 1.5, top, 1.5, { invisible: true });
-    B.deco(B.mesh('cyl', 0.84, top - 0.1, 0.84, '#c2232d', { p: [px, (top - 0.1) / 2, 0], rough: 0.5 }));
-    for (const y of [0.09, top - 0.16]) B.deco(B.mesh('cyl', 0.88, 0.1, 0.88, '#e9b949', { p: [px, y, 0], metal: 0.65, rough: 0.3 }));
-    for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; B.deco(B.mesh('ball', 0.05, 0.05, 0.05, '#ffe2a0', { p: [px + Math.cos(a) * 0.86, top - 0.3, Math.sin(a) * 0.86], metal: 0.7, rough: 0.3, cast: false })); }
+    // a toy drum: coloured shell, gold hoops, white cord laced in a zig-zag between them
+    B.deco(B.mesh('cyl', 0.84, top - 0.1, 0.84, ['#c8323a', '#2a4a9a', '#1f8a7a'][i], { p: [px, (top - 0.1) / 2, 0], rough: 0.5 }));
+    const yLo = 0.1, yHi = top - 0.17, nz = 7 + i * 2;
+    for (const y of [yLo, yHi]) B.deco(B.mesh('cyl', 0.89, 0.13, 0.89, '#e9b949', { p: [px, y, 0], metal: 0.65, rough: 0.3 }));
+    for (let k = 0; k < nz * 2; k++) {
+      const a0 = k / (nz * 2) * TAU, a1 = (k + 1) / (nz * 2) * TAU, up = k % 2 === 0, R = 0.86;
+      rodW([px + Math.cos(a0) * R, up ? yLo + 0.06 : yHi - 0.06, Math.sin(a0) * R], [px + Math.cos(a1) * R, up ? yHi - 0.06 : yLo + 0.06, Math.sin(a1) * R], 0.02, '#fbf6ea');
+      if (up) B.deco(B.mesh('ball', 0.045, 0.045, 0.045, '#ffe2a0', { p: [px + Math.cos(a0) * 0.9, yLo + 0.06, Math.sin(a0) * 0.9], metal: 0.7, rough: 0.3, cast: false }));
+    }
     heads.push(B.deco(B.mesh('cyl', 0.8, 0.09, 0.8, '#f8ecd4', { p: [px, top - 0.045, 0], rough: 0.7 })));
     keepL(px, 0, 1.3);
   });
@@ -329,7 +290,7 @@ function buildCourse(def, B, G, rng) {
   const r2 = mrun(P.concat([[x2, 0]], sLen(P.pose(x2 + 0.6, 0, 0), P.pose(x2 + 18, zL, 0), 34 * 0.6).slice(1)));
   l = last(r2);
   // ---- 6. the pendulum ----
-  const pxl = l.lx + 1.7, [pwx, pwz] = W(pxl, 0), pend = B.pendulum(pwx, 4.3, pwz, { len: 3.35, h: F.th, angle: -1.15, r: 0.5, frameW: 2.3, color: '#e9b949' });
+  const pxl = l.lx + 1.7, [pwx, pwz] = W(pxl, 0), pend = B.pendulum(pwx, 4.3, pwz, { len: 3.35, h: F.th, angle: -1.15, r: 0.5, frameW: 2.3, color: '#e9b949', frameColor: '#8a5a3a' });
   buttonL(l.lx + 0.7, zL, { r: 0.45, filter: e => e.kind === K.DOMINO, onPress: () => { G.mark('pendulum'); pend.release(); } });
   A.run2 = [x2, l.lx]; A.pend = pxl; keepL(pxl, 0, 2.9); keepL(l.lx + 0.7, zL, 0.9);
   // ---- 7. the bob knocks a lane that splits round a gift box of balloons and joins again ----
@@ -345,8 +306,12 @@ function buildCourse(def, B, G, rng) {
   const big = dominoL(e0.lx + Rg + 4.4 + 1.5, 0, 0, { s: 1.3, color: '#ffd27a' });
   {
     const cw = 1.5, ch = 1.5, cols = ['#ff5d8f', '#ffd23f', '#7bdc4c', '#35c6ff', '#b57bff', '#ff9a3c'], balloons = [], [gwx, gwz] = W(gx, 0);
-    for (const [ax, az, sx, sz] of [[-cw, 0, 0.12, cw * 2], [cw, 0, 0.12, cw * 2], [0, -cw, cw * 2, 0.12], [0, cw, cw * 2, 0.12]]) B.slab(gwx + ax, ch / 2, gwz + az, sx, ch, sz, { color: '#d8334a' });
-    const mv = F.v(0, 0, 3.6), lid = B.gate(gwx, ch + 0.06, gwz, cw * 2 + 0.2, 0.12, cw * 2 + 0.2, { color: '#ffcf6b', move: [mv.x, 0, mv.z], dur: 0.7 });
+    for (const [ax, az, sx, sz] of [[-cw, 0, 0.12, cw * 2], [cw, 0, 0.12, cw * 2], [0, -cw, cw * 2, 0.12], [0, cw, cw * 2, 0.12]]) { B.slab(gwx + ax, ch / 2, gwz + az, sx, ch, sz, { color: '#24306e' }); B.deco(B.mesh('box', sx > 1 ? 0.5 : sx + 0.04, ch + 0.02, sz > 1 ? 0.5 : sz + 0.04, '#e9b949', { p: [gwx + ax, ch / 2, gwz + az], metal: 0.4, rough: 0.4, cast: false })); }
+    const lw = cw * 2 + 0.2, gm = { metal: 0.4, rough: 0.4 };
+    const lidObj = B.group(B.mesh('box', lw, 0.12, lw, '#2b3a80'), B.mesh('box', lw + 0.02, 0.14, 0.5, '#e9b949', gm), B.mesh('box', 0.5, 0.14, lw + 0.02, '#e9b949', gm),
+      B.mesh('ball', 0.2, 0.16, 0.2, '#ffd978', { p: [0, 0.2, 0], ...gm }),
+      ...[0, 1, 2, 3].map(k => B.mesh('ball', 0.36, 0.13, 0.2, '#f2c14e', { p: [Math.cos(k * PI / 2 + PI / 4) * 0.42, 0.2, Math.sin(k * PI / 2 + PI / 4) * 0.42], rot: [0, -(k * PI / 2 + PI / 4), 0], ...gm })));
+    const mv = F.v(0, 0, 3.6), lid = B.gate(gwx, ch + 0.06, gwz, lw, 0.12, lw, { obj: lidObj, move: [mv.x, 0, mv.z], dur: 0.7 });
     for (let i = 0; i < 12; i++) balloons.push(B.balloon(gwx - 0.75 + (i % 3) * 0.75, 0.45 + Math.floor(i / 9) * 0.8, gwz - 0.9 + (Math.floor(i / 3) % 3) * 0.9 + (i > 8 ? 0.4 : 0), { color: cols[i % 6], r: 0.36 }));
     big.act = () => { G.mark('balloons'); lid.open(); for (const b of balloons) if (!b.dead) b.rb.wakeUp(); G.audio.one('sparkle', 0.3, 1, gwx, 2, gwz); };
   }
@@ -362,14 +327,19 @@ function buildCourse(def, B, G, rng) {
     const rope = B.mesh('cyl', 0.028, len + 0.6, 0.028, '#d9c9a8', { p: [(zS[0] + zE[0]) / 2, (yS + yE) / 2, (zS[1] + zE[1]) / 2], rough: 0.8, cast: false });
     rope.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d3); B.deco(rope);
     for (const [p, y] of [[zS, yS], [zE, yE]]) {
-      for (const sg of [-1, 1]) B.deco(B.mesh('cyl', 0.07, y + 0.25, 0.07, '#8a6a4c', { p: [p[0] + side[0] * 1.15 * sg, (y + 0.25) / 2, p[1] + side[1] * 1.15 * sg] }));
-      const bar = B.mesh('cyl', 0.06, 2.5, 0.06, '#8a6a4c', { p: [p[0], y + 0.14, p[1]] }); bar.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(side[0], 0, side[1])); B.deco(bar);
+      for (const sg of [-1, 1]) {
+        const qx = p[0] + side[0] * 1.15 * sg, qz = p[1] + side[1] * 1.15 * sg;
+        B.deco(B.mesh('cyl', 0.085, y + 0.25, 0.085, '#8a5a3a', { p: [qx, (y + 0.25) / 2, qz], rough: 0.6 })); B.deco(B.mesh('cyl', 0.3, 0.12, 0.3, '#8a5a3a', { p: [qx, 0.06, qz], rough: 0.6 }));
+        B.deco(B.mesh('ball', 0.15, 0.15, 0.15, '#e9b949', { p: [qx, y + 0.38, qz], metal: 0.7, rough: 0.3 }));
+      }
+      const bar = B.mesh('cyl', 0.06, 2.5, 0.06, '#8a5a3a', { p: [p[0], y + 0.14, p[1]] }); bar.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(side[0], 0, side[1])); B.deco(bar);
       A.keep.push([p[0] + side[0] * 1.15, p[1] + side[1] * 1.15, 0.5], [p[0] - side[0] * 1.15, p[1] - side[1] * 1.15, 0.5]);
     }
-    const mat = new T.MeshStandardMaterial({ color: '#d0202c', emissive: '#ff4a22', emissiveIntensity: 0.55, roughness: 0.45 });
-    const body = new T.Mesh(B.mesh('ball', 1, 1, 1, '#fff').geometry, mat); body.userData.shared = true; body.scale.set(0.46, 0.4, 0.46); body.position.y = -hang; body.castShadow = true;
-    const car = B.group(body, B.mesh('cyl', 0.2, 0.08, 0.2, '#e9b949', { p: [0, -hang + 0.4, 0], metal: 0.6, rough: 0.35 }), B.mesh('cyl', 0.2, 0.08, 0.2, '#e9b949', { p: [0, -hang - 0.4, 0], metal: 0.6, rough: 0.35 }),
-      B.mesh('cyl', 0.016, hang - 0.4, 0.016, '#e9d8b0', { p: [0, -(hang - 0.4) / 2, 0], cast: false }), B.mesh('cyl', 0.035, 0.42, 0.035, '#e9b949', { p: [0, -hang - 0.64, 0], cast: false }), B.mesh('cyl', 0.09, 0.07, 0.09, '#8a8f99', { p: [0, 0.02, 0], metal: 0.7, rough: 0.3 }));
+    // the carrier is the New Year's Eve ball: a faceted mirror ball with a brass cap and a tassel
+    const mat = new T.MeshStandardMaterial({ color: '#f4f7ff', emissive: '#9fbcff', emissiveIntensity: 0.32, roughness: 0.16, metalness: 0.45, flatShading: true });
+    const body = new T.Mesh(new T.IcosahedronGeometry(1, 2), mat); body.scale.setScalar(0.44); body.position.y = -hang; body.castShadow = true;
+    const car = B.group(body, B.mesh('cyl', 0.47, 0.035, 0.47, '#e9b949', { p: [0, -hang, 0], metal: 0.6, rough: 0.35, cast: false }), B.mesh('cyl', 0.16, 0.1, 0.16, '#e9b949', { p: [0, -hang + 0.45, 0], metal: 0.6, rough: 0.35 }),
+      B.mesh('cyl', 0.016, hang - 0.45, 0.016, '#e9d8b0', { p: [0, -(hang - 0.45) / 2, 0], cast: false }), B.mesh('cone', 0.09, 0.3, 0.09, '#e9b949', { p: [0, -hang - 0.58, 0], rot: [PI, 0, 0], cast: false, metal: 0.6, rough: 0.35 }), B.mesh('cyl', 0.09, 0.07, 0.09, '#8a8f99', { p: [0, 0.02, 0], metal: 0.7, rough: 0.3 }));
     B.deco(car);
     const Z = { s: 0, v: 0, run: false, done: false, sw: 0, swv: 0, target: null }, axis = new T.Vector3(side[0], 0, side[1]);
     const put = () => { const u = Z.s / len; car.position.set(zS[0] + (zE[0] - zS[0]) * u, yS + (yE - yS) * u, zS[1] + (zE[1] - zS[1]) * u); car.quaternion.setFromAxisAngle(axis, Z.sw); };
@@ -386,8 +356,8 @@ function buildCourse(def, B, G, rng) {
     });
     B.onFrame(dt => {
       if (!Z.run && !Z.done) return;
-      const goal = Z.run ? 0.3 : 0; Z.swv += ((goal - Z.sw) * 30 - Z.swv * 2.2) * dt; Z.sw += Z.swv * dt; put();
-      if (Z.run && Math.random() < dt * 14) G.fx.emit(car.position.x, car.position.y - hang - 0.5, car.position.z, (Math.random() - 0.5), 0.4, (Math.random() - 0.5), '#ffd27a', 0.05, 0.6, 2, 1, 4);
+      const goal = Z.run ? 0.3 : 0; Z.swv += ((goal - Z.sw) * 30 - Z.swv * 2.2) * dt; Z.sw += Z.swv * dt; put(); body.rotation.y += dt * (Z.run ? 5 : 1.2);
+      if (Z.run && Math.random() < dt * 14) G.fx.emit(car.position.x, car.position.y - hang - 0.5, car.position.z, (Math.random() - 0.5), 0.4, (Math.random() - 0.5), Math.random() < 0.5 ? '#ffffff' : '#cfe0ff', 0.09, 0.7, 2, 1, 4);
     });
     Z.go = () => { if (Z.run || Z.done) return; Z.run = true; G.mark('zip'); G.cam.cfg.yawGoal = PI * 2; G.audio.one('whoosh', 0.3, 1.4, zS[0], 4, zS[1]); };
     return Z;
@@ -409,23 +379,34 @@ function buildCourse(def, B, G, rng) {
   const xk = l.lx + 1.56, ribL = 7.8, rib = [];
   for (let i = 0; i <= 60; i++) { const u = i / 60, w = Math.sin(PI * u); rib.push([xk + ribL * u, 1.5 * Math.sin(TAU * u) * w * w]); }
   const ribP = P.resample(rib, 0.3, { fit: true }), dtR = 0.042;
-  ribP.forEach((p, i) => card(p.x, p.z, p.h, i * dtR, new T.Color().setHSL(0.02 + 0.11 * i / ribP.length, 0.9, 0.56 + 0.1 * Math.sin(i * 0.9))));
+  ribP.forEach((p, i) => card(p.x, p.z, p.h, i * dtR, new T.Color().setHSL(0.63 - 0.5 * i / ribP.length, 0.8, 0.6 + 0.08 * Math.sin(i * 0.9))));
   const tM = ribP.length * dtR, xm = xk + ribL + 0.3, rowsM = 18, pitchS = 0.645, dtS = 0.1, nLat = 18, dtL = 0.042;
-  const bit = (r, c) => (r >= 0 && r < 16 && c >= 0 && c < 16 && FU[r][c] === '1' ? 1 : 0);
-  const goldAt = v => new T.Color('#fff4b8').lerp(new T.Color('#f6a21e'), v), frameCol = k => new T.Color(k % 4 < 2 ? '#f2c14e' : '#d6962a');
-  const cellCol = (i, col, nb) => {   // row i (1..16 from the near edge), bitmap column and the neighbour it blends with
-    const r = 16 - i, a = 0.75 * bit(r, col) + 0.25 * bit(r, nb), sh = 0.75 * bit(r - 1, col - 1) + 0.25 * bit(r - 1, nb - 1);
-    const d = Math.hypot((col - 7) / 9, (i - 8.5) / 9), bg = new T.Color('#e8402c').lerp(new T.Color('#9a1429'), Math.min(1, d * 1.15));
-    if ((i + col) % 3 === 0) bg.offsetHSL(0, 0, 0.022);
-    if (sh > 0.4 && a < 0.4) bg.lerp(new T.Color('#4a0a1c'), 0.55 * sh);
-    return bg.lerp(goldAt(r / 15), a < 0.2 ? 0 : a > 0.8 ? 1 : (a - 0.2) / 0.6);
+  // The mosaic is a clock at five to midnight: a gold bezel, a midnight-blue face, cream hands. Every card is one strip of the picture:
+  // its colour is the average of the picture over the strip it shows (y runs up the spine, z across it).
+  const yOf = i => (i - (rowsM - 1) / 2) * pitchS, RC = 4.95, cK = h => new T.Color(h);
+  const clockAt = (z, y) => {
+    const r = Math.hypot(z, y), a = Math.atan2(z, y);                       // a = 0 at twelve, clockwise positive
+    const hand = (ang, len, wid, back = 0.5) => { const u = Math.cos(ang) * y + Math.sin(ang) * z, v = -Math.sin(ang) * y + Math.cos(ang) * z; return u > -back && u < len && Math.abs(v) < wid / 2 * (1 - 0.35 * Math.max(0, u / len)); };
+    if (r > RC) return cK('#6a1436').lerp(cK('#2a0a26'), Math.min(1, (r - RC) / 2.4));   // wine red outside
+    if (r > 4.2) return cK('#fff0b0').lerp(cK('#e09a22'), 0.5 - 0.5 * Math.cos(a - 5.5)).offsetHSL(0, 0, r > 4.7 ? -0.07 : 0);   // the bezel, lit from the upper left
+    if (r < 0.5) return cK('#e23a2c');                                      // the cap
+    if (hand(-PI / 6, 3.5, 0.8, 0.7) || hand(-0.045, 2.3, 1.05, 0.7)) return cK('#fff6dc');   // five to twelve
+    const h12 = ((a / TAU * 12) % 12 + 12) % 12, near = Math.abs(h12 - Math.round(h12)) * TAU / 12 * r, major = Math.round(h12) % 3 === 0;
+    if (r > (major ? 2.85 : 3.3) && r < 3.9 && near < (major ? 0.36 : 0.24)) return cK(major ? '#ffd978' : '#e0a83a');
+    return cK('#27307a').lerp(cK('#121742'), (r / 4.2) ** 1.5);             // a midnight-blue face
   };
+  const cellAt = (z, y, w, hgt) => {
+    const k = new T.Color(0, 0, 0), nz = 3, ny = 5;
+    for (let a = 0; a < nz; a++) for (let b = 0; b < ny; b++) { const q = clockAt(z + ((a + 0.5) / nz - 0.5) * w, y + ((b + 0.5) / ny - 0.5) * hgt); k.r += q.r; k.g += q.g; k.b += q.b; }
+    return k.multiplyScalar(1 / (nz * ny));
+  };
+  const frameCol = k => new T.Color(k % 4 < 2 ? '#f2c14e' : '#d6962a'), star = (i, k, sg) => (i * 7 + k * 13 + (sg > 0 ? 5 : 0)) % 23 === 0;
   for (let i = 0; i < rowsM; i++) {
-    const xs = xm + 0.36 + i * pitchS, tS = tM + i * dtS, edge = i === 0 || i === rowsM - 1;
-    card(xs, 0, 0, tS, edge ? frameCol(0) : cellCol(i, 7, 7), 0.03);
+    const xs = xm + 0.36 + i * pitchS, tS = tM + i * dtS, edge = i === 0 || i === rowsM - 1, y = yOf(i);
+    card(xs, 0, 0, tS, edge ? frameCol(0) : cellAt(0, y, 0.64, pitchS), 0.03);
     for (const sg of [-1, 1]) for (let k = 0; k < nLat; k++) {
-      const col = 7 + sg * (1 + (k >> 1)), nb = col + (k % 2 ? sg : -sg), frameC = edge || k === nLat - 1;
-      card(xs - 0.17, sg * (0.82 + k * 0.3), sg * PI / 2, tS + 0.07 + k * dtL, frameC ? frameCol(edge ? k : i * 2) : k >= 14 ? cellCol(i, 99, 99) : cellCol(i, col, nb), 0.05);
+      const frameC = edge || k === nLat - 1, z = sg * (0.47 + k * 0.3), far = Math.hypot(z, y) > RC + 0.5;
+      card(xs - 0.17, sg * (0.82 + k * 0.3), sg * PI / 2, tS + 0.07 + k * dtL, frameC ? frameCol(edge ? k : i * 2) : far && star(i, k, sg) ? cK('#ffd978') : cellAt(z, y, 0.3, pitchS), 0.05);
     }
   }
   // a fan of rays beyond the far edge; the middle one runs on to the next domino
@@ -440,14 +421,15 @@ function buildCourse(def, B, G, rng) {
   let onCards = false;
   deck.at(Math.max(0, tM - 1.1), () => { onCards = true; });
   const mosC = W(xm + 0.36 + (rowsM - 1) * pitchS / 2 + 0.6, 0);
-  cam.stage = () => (onCards && G.state === 'running' ? { x: mosC[0], z: mosC[1], r: 6.9, pitch: 1.14 } : null);
+  const cardStage = () => (onCards && G.state === 'running' ? { x: mosC[0], z: mosC[1], r: 6.9, pitch: 1.14 } : null);
   A.cards = { x0: xk - 0.6, xm, x1: xh + 3.2, hw: 6.4 }; keepLine(xk - 0.6, 0, xm, 0, 2.0); for (let cx = xm; cx <= xh + 3.4; cx += 2) for (let cz = -6; cz <= 6; cz += 2) keepL(cx, cz, 1.5);
 
   // ---- 10. party-popper alley: rows across the room, a popper goes off at every tube ----
   const gap = 2.1, Rr = gap / 2, wA = 2.75, rows = 4;
   const toAl = []; for (let i = 0; i <= 40; i++) { const u = i / 40; toAl.push([xe + 5.4 * u, -wA * u * u * (3 - 2 * u)]); }
   const s2a = mrun(toAl);
-  deck.at(tE, () => { G.pushEnt(s2a[0], F.v(1, 0, 0), 1.1); G.after(0.5, () => { onCards = false; }); });
+  // a beat on the finished clock, then the chain goes on
+  deck.at(tE + 0.75, () => { G.pushEnt(s2a[0], F.v(1, 0, 0), 1.1); G.after(0.55, () => { onCards = false; }); });
   l = last(s2a);
   const xa = l.lx + 0.6, alley = [[xa, -wA]];
   alley.push(...P.arc(xa, -wA + Rr, Rr, -PI / 2, 0).slice(1));
@@ -471,8 +453,9 @@ function buildCourse(def, B, G, rng) {
   A.alley = [xa, l.lx];
 
   // ---- 11. the last stretch: a fork, two arms that race up both sides of the field, and the picture ----
-  // The field falls back towards the viewer from its far edge, so the faces that carry the picture stay hidden until then
-  // and "2027" is the first thing to appear.
+  // The field falls back towards the viewer from its far edge, so the faces that carry the picture stay hidden until then.
+  // The camera keeps the secret a little longer: it runs up the left arm, turns a quarter at the far corner to watch the
+  // wave roll across from the side, and only turns back and rises over the picture as the last rows go down.
   const Wf = 29, Hf = 39, dz = 0.56, dx = 0.5, z0 = (Wf - 1) * dz / 2, q = 0.354, ang = 0.66, ca = Math.cos(ang), sa = Math.sin(ang), Rm = 1.5, R2 = 1.2, Rb = 1.3, zs = z0 + 1.2, gold = '#ffcf6b';
   const armOf = Sx => {
     const A1 = [Sx + 0.5 * ca, 0.5 * sa], A2 = [Sx + 1.2 * ca, 1.2 * sa], Cc = [A2[0] - Rm * sa, A2[1] + Rm * ca], xL = Cc[0] + Rm;
@@ -488,10 +471,12 @@ function buildCourse(def, B, G, rng) {
   mrun(backS.pts);
   const lead2 = mrun(P.line(backS.x + 0.6, 0, Sx, 0));
   const { arm, x0, xF } = armOf(Sx);
-  mrun(arm); plain(arm.map(([ax2, az2]) => [ax2, -az2]), u => new T.Color().setHSL(hueAt(NT - armN + u * armN), 0.72, 0.56));
+  mrun(arm);
+  const armL = plain(arm.map(([ax2, az2]) => [ax2, -az2]), u => new T.Color().setHSL(hueAt(NT - armN + u * armN), 0.72, 0.56));
+  armL.forEach((e, i) => { e.armL = i + 1; });
   def.count = [dom, NT];
   // the field: ivory dominoes whose hidden backs hold the picture. Row 0 is nearest (bottom of the screen); columns run right to left.
-  const pic = picture(T, Wf, Hf, rng);
+  const pic = picture(T, Wf, Hf);
   for (let col = 0; col < Wf; col++) for (let row = 0; row < Hf; row++) dominoL(x0 + row * dx, z0 - col * dz, PI, { color: '#f1ebdf', color2: pic[Hf - 1 - row][Wf - 1 - col] }).field = true;
   const bell = d => 48 + tr + 12 * Math.floor(d / 5) + PENTA[d % 5];
   const whole = F.box({ x0: Sx - 2.4, x1: xF + 1.6, z0: -z0 - 3.0, z1: z0 + 3.0, ymax: 1 }), tight = F.box({ x0: x0 - 1.9, x1: xF + 0.9, z0: -z0 - 1.55, z1: z0 + 1.55, ymax: 1 });
@@ -502,13 +487,38 @@ function buildCourse(def, B, G, rng) {
   for (let k = 0; k < (Wf - 1) / 2; k++) {
     const a = dominoL(xF, z0 - k * dz, -PI * 0.75, { color: gold }), b = dominoL(xF, -z0 + k * dz, PI * 0.75, { color: gold });
     if (k % 3 === 0) { a.note = bell(k / 3 + 2); b.note = bell(k / 3); a.timbre = b.timbre = 'bell'; }
-    if (k === 0) a.act = () => { G.slowFx = 0.66; G.mark('reveal'); G.cam.over.box = tight; G.cam.over.t.set((tight.x0 + tight.x1) / 2, 0, (tight.z0 + tight.z1) / 2); };
+    b.feedL = true;
+    if (k === 0) a.act = () => { G.slowFx = 0.66; G.mark('reveal'); };
   }
-  // at the fork the camera rises to look straight down on the whole field
-  lead2[0].act = () => {
-    const c = G.cam, port = G.vw < G.vh * 0.8, short = G.vh < 560;
-    c.cfg.follow = false; c.cfg.runPitch = c.cfg.topPitch = 1.47; c.cfg.vfrac = short ? 0.84 : port ? 0.64 : 0.62; G.liftGoal = short ? 0.02 : port ? 0.045 : 0.1;
-    c.over.box = whole; c.over.t.set((whole.x0 + whole.x1) / 2, 0, (whole.z0 + whole.z1) / 2); c.gyaw = c.cfg.yaw = c.cfg.yawGoal; G.mark('rise');
+  // ---- the camera for the last stretch ----
+  const tc = [(tight.x0 + tight.x1) / 2, (tight.z0 + tight.z1) / 2], ahead = F.v(1, 0, 0), nField = Wf * Hf, yaw0 = PI * 2;
+  const fz = def.finale = { phase: 0, x: 0, z: 0, n: 0, wx: null, t3: 0, from: null };
+  const smooth = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  fz.fell = e => {
+    if (!fz.phase || fz.phase > 2) return;
+    if (e.armL) { fz.x = e.x; fz.z = e.z; if (fz.phase === 1 && e.armL > armL.length - 11) { fz.phase = 2; G.cam.cfg.yawRate = 0.8; G.cam.cfg.yawGoal = yaw0 + PI / 2; G.mark('turn'); } }
+    else if (e.feedL && fz.n < 30) { fz.x = e.x; fz.z = e.z; }
+    else if (e.field) {
+      fz.n++; fz.wx = fz.wx == null ? e.lx : fz.wx + (e.lx - fz.wx) * 0.05;
+      if (fz.n >= 30) [fz.x, fz.z] = FC.p(fz.wx - 1.4, -9.0);
+      if (fz.n >= nField * 0.6) {   // the last rows: turn back and rise over the whole picture
+        const c = G.cam, port = G.vw < G.vh * 0.8, short = G.vh < 560;
+        fz.phase = 3; fz.t3 = G.simT; fz.from = { x: c.gt.x, z: c.gt.z, pitch: c.gpitch, dist: c.gdist };
+        c.cfg.yawRate = 1.05; c.cfg.yawGoal = yaw0; c.cfg.topPitch = 1.47; c.cfg.vfrac = short ? 0.84 : port ? 0.64 : 0.62; G.liftGoal = short ? 0.02 : port ? 0.045 : 0.1;
+        c.over.box = tight; c.over.t.set(tc[0], 0, tc[1]); G.mark('rise');
+      }
+    }
+  };
+  lead2[0].act = e => { fz.phase = 1; fz.x = e.x; fz.z = e.z; G.mark('fork'); };
+  cam.stage = () => {
+    if (G.state !== 'running') return null;
+    const cs = cardStage(); if (cs) return cs;
+    if (!fz.phase) return null;
+    const c = G.cam, port = G.vw < G.vh * 0.8;
+    if (fz.phase === 1) return { x: fz.x + ahead.x * 3.4, z: fz.z + ahead.z * 3.4, pitch: 0.6 + (port ? 0.2 : 0), dist: 15.5 * (port ? 1.3 : 1) };
+    if (fz.phase === 2) return { x: fz.x, z: fz.z, pitch: port ? 0.8 : 0.66, r: port ? 4.7 : 7 };
+    const u = smooth((G.simT - fz.t3) / 2.3), a = fz.from, dEnd = c.fitBox(tight, c.over.t, yaw0, 1.47) * (c.cfg.zoom || 1);
+    return { x: a.x + (tc[0] - a.x) * u, z: a.z + (tc[1] - a.z) * u, pitch: a.pitch + (1.47 - a.pitch) * u, dist: a.dist + (dEnd - a.dist) * u };
   };
   A.panel = { x0, x1: xF, z0, Sx }; A.back = [l.lx, Sx]; A.end = xF + 7;
   for (let fx2 = x0 - 1; fx2 <= xF + 1; fx2 += 2.5) for (const fz of [0, 5, -5, 9, -9]) keepL(fx2, fz, 3.2);

@@ -52,7 +52,7 @@ export function initUI(app, { audio }) {
   };
   for (const ev of ['ready', 'start']) G.on(ev, sync);
   G.on('done', () => { sync(); if (G.def.last) openShare(); });
-  G.on('greet', () => { $('greet').hidden = ZH; });   // in Chinese the picture itself already says it
+  G.on('greet', () => { $('greet').hidden = false; });
   G.on('load', def => {
     $('sceneName').textContent = ZH ? def.zh : def.name;
     $('lvNum').textContent = `${app.ix + 1} / ${L.length}`;
